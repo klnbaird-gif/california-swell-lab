@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>California Swell Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field instrument for surfers and learners, calm and exact.
+   IDEA: a nautical chart and forecaster's plotting sheet that comes alive.
+   PICTURE: the Pacific storm map and the coast, with swell crests in the water.
+   COLOUR and TYPE: chart water cyan, buff land, ink; coral for lows and swell, blue for highs. Archivo.
+   LAYOUT: map left, break instrument right; stacks to map, break, controls on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f8f7,#081a24);--card:light-dark(#ffffff,#0d2633);--ink:light-dark(#0f2c3a,#e4eff2);--mute:light-dark(#567180,#93acb8);
+--sea:light-dark(#cfe7ee,#0f3445);--deep:light-dark(#a9d2df,#0b2a39);--land:light-dark(#ece1c4,#2c2b22);--landedge:light-dark(#b8a77c,#5d5843);
+--coral:#ff5b35;--blue:light-dark(#2f5fd0,#6f97ff);--line:light-dark(#d8e3e6,#1d3d4d);--foam:#ffffff;--good:light-dark(#0b8a6a,#3fd3a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:20px;margin:0 0 8px;font-weight:700}
+h3{font-size:16px;margin:14px 0 6px;font-weight:700}
+p{margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;padding:18px max(3vw,14px) 12px;border-bottom:1px solid var(--line);background:var(--card)}
+.top .sub{color:var(--mute);font-size:14px;margin-top:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg)}
+.seg button{border:0;background:none;color:var(--ink);font:600 14px Archivo,sans-serif;padding:0 16px;min-height:38px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctr{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.tog{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+.tog input{width:20px;height:20px;accent-color:var(--coral)}
+.banner{margin:12px max(3vw,14px) 0;padding:10px 14px;border-radius:10px;background:light-dark(#fff1ec,#3a1d14);border:1px solid light-dark(#ffc9b8,#6b3524);font-size:14px;display:none}
+.banner.on{display:block}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;padding:16px max(3vw,14px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Archivo,sans-serif;padding:0 14px;min-height:40px;border-radius:10px;cursor:pointer}
+.tabs button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--coral)}
+.fig{position:relative;border-radius:10px;overflow:hidden;background:var(--sea)}
+.fig>canvas,.fig>div.gm{position:absolute;inset:0;width:100%;height:100%;display:block}
+#pacFig,#caFig{height:min(62vh,580px);min-height:360px;touch-action:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 18px;margin-top:12px}
+label.sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+label.sl span.v{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+label.sl input{grid-column:1/-1;width:100%;accent-color:var(--coral);height:28px}
+select,.btn{font:600 15px Archivo,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big b{font-size:clamp(40px,5vw,52px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big span{color:var(--mute);font-size:15px}
+.shape{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:var(--coral);color:#fff;font-weight:700;font-size:14px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.kv div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute)}
+.kv div b{display:block;color:var(--ink);font-size:16px}
+.cdip{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 12px;font-variant-numeric:tabular-nums}.cdip th,.cdip td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.cdip th:first-child,.cdip td:first-child{text-align:left;white-space:normal}.cdip thead th{color:var(--mute);font-weight:600;font-size:12px}
+.trains{list-style:none;padding:0;margin:6px 0 0;font-size:14px}
+.trains li{padding:6px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.trains li span:last-child{color:var(--mute)}
+#beach,#gmap,#gsv{height:250px}
+#prof{height:170px}#tide{height:110px}#rose{height:190px}
+.note{font-size:13px;color:var(--mute)}
+.learn{display:none;grid-column:1/-1}.learn.on{display:block}
+.learnGrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+#xsec{height:300px}
+.poolUi{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap}.btn.sm{min-height:36px;font-size:13px;padding:0 10px;background:rgba(255,255,255,.88);color:#0f2c3a;border-color:rgba(15,44,58,.2)}
+.poolLbl{position:absolute;left:8px;bottom:8px;right:8px;font-size:12px;font-weight:600;color:#0f2c3a;text-shadow:0 1px 0 rgba(255,255,255,.7);pointer-events:none}
+.lt{display:none}.lt.on{display:grid}
+#globe{height:380px}#evap{height:380px}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}.readout div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute)}.readout b{display:block;color:var(--ink);font-size:18px;white-space:nowrap}
+footer{padding:8px max(3vw,14px) 40px;font-size:14px;color:var(--mute)}
+footer details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:10px}
+footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:30px}
+footer li{margin:4px 0}
+.keyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.keyrow input{font:16px Archivo,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;flex:1 1 220px}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}.learnGrid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>California Swell Lab</h1>
+    <div class="sub">From North Pacific storms to the shape of the wave at your break</div>
+  </div>
+  <div class="ctr">
+    <div class="seg" role="group" aria-label="Data mode">
+      <button id="mSim" aria-pressed="true">Simulate</button>
+      <button id="mLive" aria-pressed="false">Live</button>
+    </div>
+    <label class="tog"><input type="checkbox" id="learnT"> Learning layer</label>
+  </div>
+</header>
+<div class="banner" id="banner"></div>
+<main>
+  <section class="card" aria-label="Maps">
+    <div class="tabs" role="group" aria-label="Map">
+      <button id="tPac" aria-pressed="true">Pacific storms and jet stream</button>
+      <button id="tCa" aria-pressed="false">California coast</button>
+    </div>
+    <div class="fig" id="pacFig"><canvas id="pac" aria-label="North Pacific pressure map with draggable lows and highs"></canvas></div>
+    <div class="fig" id="caFig" hidden><canvas id="ca" aria-label="California coast map with surf breaks"></canvas></div>
+    <div class="legend" id="legPac">
+      <span><i style="background:var(--coral)"></i>Fetch aimed at California</span>
+      <span><i style="background:#7a4fd6"></i>Jet stream (250 hPa)</span>
+      <span><i style="background:var(--ink);opacity:.5"></i>Isobars every 4 hPa</span>
+      <span>Drag an L or H to move it. Tap one to edit it.</span>
+    </div>
+    <div class="legend" id="legCa" hidden>
+      <span><i style="background:#fff;outline:1px solid var(--line)"></i>Swell crests</span>
+      <span><i style="background:linear-gradient(90deg,#1e3a8a,#41b6c4,#7fcd6b,#fee08b,#d7301f,#7a0177)"></i>Wave height, CDIP style, with direction arrows. Islands and points cast shadows.</span>
+      <span>Dots are colored by modeled wave height. Tap a dot to open the break. Drag to pan, scroll or use + and − to zoom.</span>
+    </div>
+    <div id="pacCtl">
+      <div class="ctr" style="margin-top:12px">
+        <select id="preset" aria-label="Weather scenario">
+          <option value="winter">Winter: deep Aleutian low (NW swell)</option>
+          <option value="early">Early season: dateline low (W swell)</option>
+          <option value="cutoff">Cutoff low near the coast (storm surf)</option>
+          <option value="summer">Summer: big Pacific High, southern swell</option>
+        </select>
+        <button class="btn pri" id="play">Play 6‑hour steps</button>
+        <button class="btn" id="step">Step</button>
+        <button class="btn" id="addL">Add low</button>
+        <button class="btn" id="addH">Add high</button>
+        <span class="note" id="clock">Hour 0</span>
+      </div>
+      <div class="grid2">
+        <label class="sl">Selected system <span class="v" id="selName">–</span><input type="range" id="selP" min="940" max="1045" step="1"></label>
+        <label class="sl">System size <span class="v" id="selRv"></span><input type="range" id="selR" min="400" max="2200" step="50"></label>
+        <label class="sl">Jet latitude <span class="v" id="jLatv"></span><input type="range" id="jLat" min="30" max="56" step="1"></label>
+        <label class="sl">Jet waviness <span class="v" id="jAmpv"></span><input type="range" id="jAmp" min="0" max="16" step="1"></label>
+        <label class="sl">Trough position <span class="v" id="jTrv"></span><input type="range" id="jTr" min="-180" max="-120" step="1"></label>
+        <label class="sl">Jet core speed <span class="v" id="jSpv"></span><input type="range" id="jSp" min="20" max="100" step="5"></label>
+        <label class="sl">Storm duration <span class="v" id="durv"></span><input type="range" id="dur" min="6" max="72" step="6"></label>
+        <label class="sl">Southern Hemisphere swell <span class="v" id="shv"></span><input type="range" id="sh" min="0" max="2.5" step="0.1"></label>
+      </div>
+      <button class="btn" id="delSys" style="margin-top:10px">Remove selected system</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Break">
+    <div class="ctr" style="justify-content:space-between">
+      <div class="ctr"><select id="region" aria-label="Region"><option value="sbv">Santa Barbara and Ventura</option><option value="all">All California</option></select><select id="brk" aria-label="Surf break"></select></div>
+      <span class="note" id="brkType"></span>
+    </div>
+    <div class="big" style="margin-top:12px"><b id="hb">–</b><span id="hbm"></span></div>
+    <span class="shape" id="shape">–</span>
+    <p class="note" id="shapeWhy" style="margin-top:8px"></p>
+    <div class="kv" id="kv"></div>
+    <table class="cdip" id="cdip"></table>
+    <div class="tabs" role="group" aria-label="Break view">
+      <button id="vPool" aria-pressed="true">Wave pool 3D</button>
+      <button id="vBeach" aria-pressed="false">Beach sketch</button>
+      <button id="vSat" aria-pressed="false">Satellite</button>
+      <button id="vSv" aria-pressed="false">Street View</button>
+    </div>
+    <div class="fig" id="poolFig" style="height:380px;background:#9cc9dc"><div class="gm" id="pool"></div><div class="poolUi"><button class="btn sm" data-cam="beach">From the sand</button><button class="btn sm" data-cam="lineup">Lineup</button><button class="btn sm" data-cam="air">Overhead</button></div><div class="poolLbl" id="poolLbl"></div></div>
+    <p class="note" id="poolNote">Low-res model of this break: about 700 m out by 900 m along the beach. Wave heights are drawn 2.2× taller so the shape reads. Drag to orbit, scroll to zoom.</p>
+    <div class="fig" id="beachFig" style="height:250px" hidden><canvas id="beach" aria-label="Drawn view of the break from the beach"></canvas></div>
+    <div class="fig" id="satFig" style="height:250px" hidden><div class="gm" id="gmap"></div></div>
+    <div class="fig" id="svFig" style="height:250px" hidden><div class="gm" id="gsv"></div></div>
+    <p class="note" id="gNote" hidden></p>
+    <h3>Seafloor and breaking point</h3>
+    <div class="fig" style="height:170px;background:var(--card)"><canvas id="prof"></canvas></div>
+    <h3>Swell window</h3>
+    <div class="fig" style="height:190px;background:var(--card)"><canvas id="rose" aria-label="Directions this break is open to"></canvas></div>
+    <p class="note">Coral shows the directions open to the ocean after islands and headlands block the rest. Dots are today's swells.</p>
+    <h3>Swells reaching the coast</h3>
+    <ul class="trains" id="trains"></ul>
+    <h3>Tide</h3>
+    <div class="fig" style="height:110px;background:var(--card)"><canvas id="tide"></canvas></div>
+    <div class="grid2">
+      <label class="sl">Time <span class="v" id="tHv"></span><input type="range" id="tH" min="0" max="47" step="1"></label>
+      <label class="sl">Local wind <span class="v" id="wSv"></span><input type="range" id="wS" min="0" max="15" step="1"></label>
+      <label class="sl">Wind from <span class="v" id="wDv"></span><input type="range" id="wD" min="0" max="350" step="10"></label>
+    </div>
+    <label class="tog" style="margin-top:6px"><input type="checkbox" id="manT"> Enter a buoy reading instead (for example NDBC 46053 East Santa Barbara or 46218 Harvest)</label>
+    <div class="grid2" id="manBox" hidden>
+      <label class="sl">Buoy wave height <span class="v" id="mHv"></span><input type="range" id="mH" min="0.2" max="6" step="0.1"></label>
+      <label class="sl">Dominant period <span class="v" id="mTv"></span><input type="range" id="mT" min="6" max="22" step="1"></label>
+      <label class="sl">Mean direction <span class="v" id="mDv"></span><input type="range" id="mD" min="160" max="330" step="1"></label>
+    </div>
+  </section>
+
+  <section class="card learn" id="learnBox" aria-label="Learning layer">
+    <div class="tabs" role="group" aria-label="Lesson">
+      <button data-lt="rise" aria-pressed="true">Rising and sinking air</button>
+      <button data-lt="cor" aria-pressed="false">Coriolis effect</button>
+      <button data-lt="evap" aria-pressed="false">Ocean heat, evaporation and pressure</button>
+    </div>
+    <div class="lt on" id="lt-rise"><h2>Why lows make waves: rising air, sinking air</h2><div class="learnGrid">
+      <div class="fig" style="height:300px;background:var(--card)"><canvas id="xsec" aria-label="Cross-section of a high and a low"></canvas></div>
+      <div>
+        <p><b>Under a low, air rises.</b> Surface winds spiral inward and counterclockwise (Northern Hemisphere). With nowhere to go but up, the air rises, cools and builds clouds and rain. The tighter the isobars, the stronger the wind.</p>
+        <p><b>Under a high, air sinks.</b> Air aloft sinks, warms and dries, so skies clear. At the surface it spreads outward clockwise.</p>
+        <p><b>The jet stream feeds the low.</b> Just downstream of a jet trough, air spreads apart aloft. That pulls more air up from the surface, so the low deepens. Press Play and watch lows deepen in the shaded zone and fill outside it.</p>
+        <p><b>Wind plus distance plus time makes swell.</b> Where strong wind blows toward California over a long stretch of ocean (the fetch, in coral), waves grow. Longer fetch and longer storms make longer-period swell that travels farther and wraps more into sheltered breaks.</p>
+        <label class="sl">Low strength in this picture <span class="v" id="xLv"></span><input type="range" id="xL" min="950" max="1010" step="2" value="975"></label>
+      </div>
+    </div>
+  </div>
+    <div class="lt" id="lt-cor"><h2>The Coriolis effect: why storms spin</h2>
+      <div class="learnGrid">
+        <div class="fig" style="height:380px;background:#03070d"><div class="gm" id="globe"></div></div>
+        <div>
+          <p><b>Earth turns under moving air.</b> Air that sets off in a straight line lands somewhere the ground has rotated away from. Seen from the ground, it bends to the right in the Northern Hemisphere and to the left in the Southern.</p>
+          <p><b>That is why lows spin.</b> Air is pulled toward low pressure, gets bent to the right, and ends up circling counterclockwise around the low instead of filling it. Friction near the sea surface lets it spiral slowly inward, which is the rising air from the first lesson.</p>
+          <p><b>No spin at the equator.</b> The effect grows with latitude, which is why hurricanes can't form right on the equator and why North Pacific lows wind up so tightly.</p>
+          <div class="ctr"><button class="btn pri" id="corLaunch">Launch air parcels</button><button class="btn" id="corLow">Air rushing into a low</button></div>
+          <label class="sl" style="margin-top:10px">Latitude of the demo <span class="v" id="corLatv"></span><input type="range" id="corLat" min="-70" max="70" step="1" value="45"></label>
+          <label class="sl">Earth's spin speed in the demo <span class="v" id="corSpv"></span><input type="range" id="corSp" min="0" max="3" step="0.25" value="1"></label>
+          <p class="note" id="corNote"></p>
+        </div>
+      </div>
+    </div>
+    <div class="lt" id="lt-evap"><h2>Warm ocean, cold air: how evaporation deepens a low</h2>
+      <div class="learnGrid">
+        <div class="fig" style="height:380px;background:#0b2232"><canvas id="evap" aria-label="Evaporation from the sea surface feeding a storm cloud"></canvas></div>
+        <div>
+          <p><b>The bigger the gap between sea and air, the more water evaporates.</b> When cold air blows over warm water, the sea pumps heat and vapor upward. Stronger wind and drier air speed it up.</p>
+          <p><b>Vapor carries hidden heat.</b> When it condenses into cloud, it releases that heat into the column of air. The warmed column rises and spreads out aloft, so surface pressure drops and the low deepens. North Pacific lows over warm water can drop 24 hPa in a day; forecasters call that a bomb.</p>
+          <div class="grid2">
+            <label class="sl">Sea surface temp <span class="v" id="eSv"></span><input type="range" id="eS" min="5" max="30" step="0.5" value="17"></label>
+            <label class="sl">Air temperature <span class="v" id="eAv"></span><input type="range" id="eA" min="-5" max="30" step="0.5" value="9"></label>
+            <label class="sl">Relative humidity <span class="v" id="eRv"></span><input type="range" id="eR" min="30" max="100" step="1" value="70"></label>
+            <label class="sl">Wind over the water <span class="v" id="eWv"></span><input type="range" id="eW" min="1" max="30" step="1" value="15"></label>
+          </div>
+          <div class="readout" id="eOut"></div>
+          <label class="tog"><input type="checkbox" id="eApply"> Feed this into the lows on the storm map</label>
+          <p class="note">Uses standard bulk formulas for evaporation and heat flux. Converting heat into a pressure drop is a rule of thumb for this demo, not a forecast model.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <details>
+    <summary>Google satellite and Street View</summary>
+    <p>Google imagery and the live feeds can't load inside Claude, which blocks outside map tiles and data calls. Open this same page as a file in your browser, paste a Google Maps JavaScript API key below, and the Satellite and Street View tabs switch on for each break. The key stays in your browser only.</p>
+    <div class="keyrow"><input id="gKey" placeholder="Google Maps API key" autocomplete="off"><button class="btn" id="gGo">Turn on Google layers</button></div>
+  </details>
+  <details>
+    <summary>How the model works, and what is guessed</summary>
+    <ul>
+      <li><b>Storm map.</b> In Simulate, pressure is built from the lows and highs you place. Surface wind comes from the pressure gradient (geostrophic wind, turned 20° toward low pressure and slowed to 70% for surface friction).</li>
+      <li><b>Fetch to swell.</b> For each direction, the model walks out from a point off Point Conception and finds where wind blows toward California. Wave height and period use the JONSWAP fetch and duration formulas, then decay with travel distance. Travel time uses deep-water group speed.</li>
+      <li><b>Breaks.</b> Swell windows are traced from the coastline itself, so the Channel Islands, Point Conception and Baja block swell where they really do. Longer periods wrap more. Breaking height uses Komar and Gaudiano's formula with a refraction factor. Wave shape uses the Iribarren number (seafloor slope against wave steepness), adjusted for tide and wind.</li>
+      <li><b>Guessed for now.</b> Seafloor slopes and profiles per break are rough typical values, not surveyed bathymetry. The Simulate tide is an illustrative mixed semidiurnal curve, not a prediction. The storm-to-swell decay is tuned by eye.</li>
+      <li><b>Live mode</b> (outside Claude) reads Open-Meteo: GFS sea-level pressure and 250 hPa jet winds, and the marine model's swell components and sea level for each break. It has not been tested yet.</li>
+      <li>Coastline: Natural Earth via world-atlas. Ideas to bring in next: CDIP buoy spectra, NOAA tide predictions and real bathymetry grids.</li>
+    </ul>
+  </details>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const COAST=__COAST__;
+const D2R=Math.PI/180,G=9.81,M2F=3.281;
+const $=s=>document.getElementById(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);const CC={};let ccT=0;
+const css=n=>{const now=performance.now();if(now-ccT>1000){for(const k in CC)delete CC[k];ccT=now}if(!(n in CC)){probe.style.color='var('+n+')';CC[n]=getComputedStyle(probe).color}return CC[n]};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const adiff=(a,b)=>{let d=((a-b)%360+540)%360-180;return d};
+const cmp=d=>['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(((d%360)+360)%360/22.5)%16];
+function hav(a1,o1,a2,o2){const p1=a1*D2R,p2=a2*D2R,dp=p2-p1,dl=(o2-o1)*D2R;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 12742*Math.asin(Math.sqrt(h))}
+function dest(lat,lon,brg,dk){const d=dk/6371,b=brg*D2R,p=lat*D2R,l=lon*D2R;const p2=Math.asin(Math.sin(p)*Math.cos(d)+Math.cos(p)*Math.sin(d)*Math.cos(b));const l2=l+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(p),Math.cos(d)-Math.sin(p)*Math.sin(p2));return[p2/D2R,((l2/D2R+540)%360)-180]}
+function bear(a1,o1,a2,o2){const p1=a1*D2R,p2=a2*D2R,dl=(o2-o1)*D2R;return(Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/D2R+360)%360}
+function pip(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+const onLand=(rings,lon,lat)=>rings.some(r=>pip(lon,lat,r));
+
+/* ---------- breaks ---------- */
+// face: compass direction the break looks out to sea. slope: typical seafloor slope where waves break (guess).
+const BREAKS=[
+ {id:'ob',name:'Ocean Beach, San Francisco',lat:37.760,lon:-122.512,face:268,prof:'beach',slope:0.018,ts:0.08,tm:0.9,dirn:'peaks',ideal:[1,3]},
+ {id:'mav',name:'Mavericks',lat:37.4925,lon:-122.501,face:285,prof:'bigreef',slope:0.045,ts:0.05,tm:1.0,dirn:'right',ideal:[5,12]},
+ {id:'sl',name:'Steamer Lane, Santa Cruz',lat:36.9515,lon:-122.026,face:200,prof:'point',slope:0.04,ts:0.25,tm:0.8,dirn:'right',ideal:[1,3],wrap:8},
+ {id:'pp',name:'Pleasure Point, Santa Cruz',lat:36.9585,lon:-121.9705,face:190,prof:'reef',slope:0.035,ts:0.3,tm:0.8,dirn:'right',ideal:[0.8,2.5]},
+ {id:'mb',name:'Morro Bay',lat:35.372,lon:-120.867,face:270,prof:'beach',slope:0.025,ts:0.1,tm:0.9,dirn:'peaks',ideal:[0.8,2.5]},
+ {id:'pis',name:'Pismo Beach',lat:35.138,lon:-120.644,face:245,prof:'beach',slope:0.015,ts:0.08,tm:0.9,dirn:'peaks',ideal:[0.6,1.8]},
+ {id:'jal',name:'Jalama',lat:34.510,lon:-120.503,face:215,prof:'beach',slope:0.03,ts:0.1,tm:0.9,dirn:'peaks',ideal:[0.8,2.2]},
+ {id:'cp',name:'Campus Point, UCSB',lat:34.4045,lon:-119.8445,face:195,prof:'reef',slope:0.04,ts:0.3,tm:0.7,dirn:'right',ideal:[0.8,2],wrap:6,reg:'sbv'},
+ {id:'lb',name:'Leadbetter Point, Santa Barbara',lat:34.4015,lon:-119.7015,face:175,prof:'point',slope:0.025,ts:0.25,tm:0.7,dirn:'right',ideal:[0.6,1.5],wrap:8,reg:'sbv'},
+ {id:'ham',name:"Hammond's Reef, Montecito",lat:34.4165,lon:-119.6375,face:185,prof:'reef',slope:0.035,ts:0.3,tm:0.7,dirn:'right',ideal:[0.8,2],wrap:6,reg:'sbv'},
+ {id:'rin',name:'Rincon',lat:34.3735,lon:-119.478,face:205,prof:'point',slope:0.03,ts:0.3,tm:0.6,dirn:'right',ideal:[0.9,2.5],wrap:10,reg:'sbv'},
+ {id:'pit',name:'Pitas Point',lat:34.3195,lon:-119.3935,face:205,prof:'point',slope:0.03,ts:0.25,tm:0.7,dirn:'right',ideal:[0.8,2],wrap:8,reg:'sbv'},
+ {id:'ew',name:'Emma Wood, Ventura',lat:34.2895,lon:-119.3335,face:215,prof:'reef',slope:0.035,ts:0.25,tm:0.8,dirn:'right',ideal:[0.8,2],wrap:4,reg:'sbv'},
+ {id:'cst',name:'C Street, Ventura',lat:34.2745,lon:-119.2985,face:215,prof:'point',slope:0.025,ts:0.2,tm:0.8,dirn:'right',ideal:[0.7,2],wrap:6,reg:'sbv'},
+ {id:'ss',name:'Silver Strand, Oxnard',lat:34.1585,lon:-119.2245,face:235,prof:'beach',slope:0.03,ts:0.1,tm:0.9,dirn:'peaks',ideal:[0.8,2],reg:'sbv'},
+ {id:'mal',name:'Malibu Surfrider',lat:34.0355,lon:-118.678,face:180,prof:'point',slope:0.025,ts:0.25,tm:0.9,dirn:'right',ideal:[0.6,1.8],wrap:8},
+ {id:'hb',name:'Huntington Pier',lat:33.6545,lon:-118.005,face:215,prof:'beach',slope:0.03,ts:0.1,tm:0.9,dirn:'peaks',ideal:[0.8,2]},
+ {id:'wedge',name:'The Wedge, Newport',lat:33.593,lon:-117.882,face:190,prof:'jetty',slope:0.1,ts:0.15,tm:0.8,dirn:'left',ideal:[2,5]},
+ {id:'tre',name:'Lower Trestles',lat:33.382,lon:-117.589,face:220,prof:'point',slope:0.032,ts:0.2,tm:0.9,dirn:'peaks',ideal:[0.9,2.2],wrap:4},
+ {id:'osd',name:'Oceanside Pier',lat:33.1935,lon:-117.388,face:245,prof:'beach',slope:0.03,ts:0.1,tm:0.9,dirn:'peaks',ideal:[0.8,2]},
+ {id:'sw',name:'Swamis, Encinitas',lat:33.0345,lon:-117.293,face:262,prof:'reef',slope:0.04,ts:0.3,tm:0.7,dirn:'right',ideal:[0.9,2.5]},
+ {id:'blk',name:"Black's Beach",lat:32.889,lon:-117.254,face:268,prof:'canyon',slope:0.035,ts:0.1,tm:0.9,dirn:'peaks',ideal:[1,3],focus:1.35},
+ {id:'wind',name:'Windansea, La Jolla',lat:32.8295,lon:-117.282,face:262,prof:'reef',slope:0.06,ts:0.35,tm:0.8,dirn:'peaks',ideal:[0.9,2.4]}
+];
+const PROFN={beach:'Sandy beach',point:'Point break',reef:'Reef',bigreef:'Outer reef, big-wave',canyon:'Beach above a submarine canyon',jetty:'Jetty wedge shorebreak'};
+
+/* ---------- coastline geometry & swell windows ---------- */
+const SEGS=[];for(const r of COAST.ca)for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];SEGS.push([a[0],a[1],b[0],b[1]])}
+function rayHit(lon,lat,brg,km,skip){ // first land hit distance along a short straight ray (local equirectangular)
+  const k=Math.cos(lat*D2R),ex=lon+Math.sin(brg*D2R)*km/(111.32*k),ey=lat+Math.cos(brg*D2R)*km/110.6;
+  const dx=ex-lon,dy=ey-lat;let best=Infinity;
+  const minx=Math.min(lon,ex),maxx=Math.max(lon,ex),miny=Math.min(lat,ey),maxy=Math.max(lat,ey);
+  for(const s of SEGS){if(Math.max(s[0],s[2])<minx||Math.min(s[0],s[2])>maxx||Math.max(s[1],s[3])<miny||Math.min(s[1],s[3])>maxy)continue;
+    const sx=s[2]-s[0],sy=s[3]-s[1],den=dx*sy-dy*sx;if(Math.abs(den)<1e-12)continue;
+    const t=((s[0]-lon)*sy-(s[1]-lat)*sx)/den,u=((s[0]-lon)*dy-(s[1]-lat)*dx)/den;
+    if(t>=0&&t<=1&&u>=0&&u<=1&&t*km>skip&&t<best)best=t}
+  return best===Infinity?null:best*km}
+for(const b of BREAKS){
+  let p=[b.lat,b.lon],n=0;while(onLand(COAST.ca,p[1],p[0])&&n<40){p=dest(p[0],p[1],b.face,0.4);n++}
+  p=dest(p[0],p[1],b.face,1.2);b.sea=p;
+  b.open=[];for(let d=0;d<360;d++)b.open[d]=rayHit(p[1],p[0],d,500,0.3)===null?1:0;
+  b.focus=b.focus||1;
+}
+function exposure(b,dir,T){const s=3+T/4+(b.wrap||0);let num=0,den=0;for(let k=-40;k<=40;k++){const w=Math.exp(-(k*k)/(2*s*s));num+=w*b.open[((Math.round(dir)+k)%360+360)%360];den+=w}return num/den}
+
+/* ---------- state ---------- */
+const PRESETS={
+ winter:{sys:[{t:'L',lat:47,lon:-163,p:966,r:1100},{t:'L',lat:53,lon:-142,p:992,r:800},{t:'H',lat:33,lon:-137,p:1030,r:1600}],jet:{lat:42,amp:8,tr:-168,sp:75},sh:0},
+ early:{sys:[{t:'L',lat:43,lon:-176,p:978,r:1000},{t:'H',lat:31,lon:-133,p:1024,r:1400},{t:'H',lat:52,lon:-128,p:1020,r:900}],jet:{lat:41,amp:6,tr:-178,sp:65},sh:0.4},
+ cutoff:{sys:[{t:'L',lat:33,lon:-127,p:990,r:650},{t:'H',lat:41,lon:-148,p:1027,r:1500}],jet:{lat:46,amp:13,tr:-131,sp:50},sh:0.5},
+ summer:{sys:[{t:'H',lat:38,lon:-146,p:1033,r:1900},{t:'L',lat:56,lon:-152,p:1003,r:900}],jet:{lat:52,amp:4,tr:-160,sp:35},sh:1.2}
+};
+const st={mode:'sim',tab:'pac',learn:false,bid:'rin',region:'sbv',flux:null,sys:[],jet:{},dur:36,hour:0,sel:0,sh:0,man:false,mH:1.6,mT:15,mD:285,tH:new Date().getHours(),wS:3,wD:80,view:'pool',live:null,gOK:false,trains:[]};
+try{const s=JSON.parse(localStorage.getItem('swlab')||'{}');if(s.region)st.region=s.region;if(s.bid)st.bid=s.bid}catch(e){}
+function loadPreset(k){const p=PRESETS[k];st.sys=p.sys.map(s=>({...s}));st.jet={...p.jet};st.sh=p.sh;st.hour=0;st.sel=0;syncCtl();recompute()}
+
+/* ---------- pressure & wind field ---------- */
+const PB={w:-180,e:-100,s:14,n:62},NX=81,NY=49;
+const P=new Float32Array(NX*NY),U=new Float32Array(NX*NY),V=new Float32Array(NX*NY);
+let liveP=null,liveJet=null;
+function simP(lon,lat){let p=1013;for(const s of st.sys){const dx=(lon-s.lon)*111.32*Math.cos((lat+s.lat)/2*D2R),dy=(lat-s.lat)*110.6;p+=(s.p-1013)*Math.exp(-(dx*dx+dy*dy)/(s.r*s.r))}return p}
+function liveAt(lon,lat){const g=liveP;const fx=clamp((lon+180)/5,0,15),fy=clamp((lat-15)/5,0,9);const i=Math.min(14,Math.floor(fx)),j=Math.min(8,Math.floor(fy)),tx=fx-i,ty=fy-j;const v=(a,b)=>g[b*16+a];return v(i,j)*(1-tx)*(1-ty)+v(i+1,j)*tx*(1-ty)+v(i,j+1)*(1-tx)*ty+v(i+1,j+1)*tx*ty}
+function buildField(){
+  const useLive=st.mode==='live'&&liveP;
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const lon=PB.w+i,lat=PB.s+j;P[j*NX+i]=useLive?liveAt(lon,lat):simP(lon,lat)}
+  const rho=1.225,a=20*D2R,ca=Math.cos(a),sa=Math.sin(a);
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const lat=PB.s+j,k=j*NX+i;
+    const i0=Math.max(0,i-1),i1=Math.min(NX-1,i+1),j0=Math.max(0,j-1),j1=Math.min(NY-1,j+1);
+    const dpdx=(P[j*NX+i1]-P[j*NX+i0])*100/((i1-i0)*111320*Math.cos(lat*D2R));
+    const dpdy=(P[j1*NX+i]-P[j0*NX+i])*100/((j1-j0)*110600);
+    const f=2*7.292e-5*Math.sin(Math.max(lat,18)*D2R);
+    let u=-dpdy/(rho*f),v=dpdx/(rho*f);
+    let u2=(u*ca-v*sa)*0.7,v2=(u*sa+v*ca)*0.7;const m=Math.hypot(u2,v2);if(m>35){u2*=35/m;v2*=35/m}
+    U[k]=u2;V[k]=v2}
+}
+function windAt(lon,lat){const fx=clamp(lon-PB.w,0,NX-1.001),fy=clamp(lat-PB.s,0,NY-1.001);const i=Math.floor(fx),j=Math.floor(fy),tx=fx-i,ty=fy-j;
+  const f=A=>A[j*NX+i]*(1-tx)*(1-ty)+A[j*NX+i+1]*tx*(1-ty)+A[(j+1)*NX+i]*(1-tx)*ty+A[(j+1)*NX+i+1]*tx*ty;return[f(U),f(V)]}
+const jetLat=lon=>st.jet.lat-st.jet.amp*Math.cos(2*Math.PI*(lon-st.jet.tr)/50);
+const jetSlope=lon=>st.jet.amp*2*Math.PI/50*Math.sin(2*Math.PI*(lon-st.jet.tr)/50);
+const inDiv=(lon,lat)=>jetSlope(lon)>0.05&&Math.abs(lat-jetLat(lon))<9&&Math.sin(2*Math.PI*(lon-st.jet.tr)/50)>0.15;
+
+/* ---------- fetch -> swell trains ---------- */
+const REF=[34.0,-121.6];
+const LANDMASK={};
+function isLandPac(lat,lon){const k=lat.toFixed(1)+','+lon.toFixed(1);if(!(k in LANDMASK))LANDMASK[k]=onLand(COAST.pac,lon,lat);return LANDMASK[k]}
+let fetchRuns=[];
+function computeTrains(){
+  const bins=[];fetchRuns=[];
+  for(let dir=170;dir<=336;dir+=3){
+    const S=[];for(let k=2;k<=110;k++){const [la,lo]=dest(REF[0],REF[1],dir,k*50);if(lo<PB.w||lo>PB.e||la<PB.s||la>PB.n)break;if(k>2&&isLandPac(la,lo))break;
+      const [u,v]=windAt(lo,la),b=bear(la,lo,REF[0],REF[1]);S.push({k,la,lo,ue:u*Math.sin(b*D2R)+v*Math.cos(b*D2R)})}
+    let best=null,run=[];
+    const close=()=>{if(run.length>=2){const Um=run.reduce((a,s)=>a+s.ue,0)/run.length,F=run.length*50;const sc=Um*Um*F;if(!best||sc>best.sc)best={sc,Um,F,k0:run[0].k,pts:run.slice()}}run=[]};
+    for(const s of S){if(s.ue>7)run.push(s);else close()}close();
+    if(!best){bins.push({dir,H:0});continue}
+    const Uc=Math.min(best.Um,32),Fm=best.F*1000;
+    let X=G*Fm/(Uc*Uc);const Xt=Math.pow(G*st.dur*3600/Uc/68.8,1.5);X=Math.min(X,Xt);
+    let Hs=Math.min(0.0016*Math.sqrt(X)*Uc*Uc/G,0.243*Uc*Uc/G),Tp=Math.min(0.286*Math.cbrt(X)*Uc/G,8.13*Uc/G);
+    const D=best.k0*50,Ha=0.7*Hs*Math.pow(best.F/(best.F+D),0.7);
+    const cg=G*Tp/(4*Math.PI),eta=D*1000/cg/3600;
+    bins.push({dir,H:Ha,T:Tp,eta,Hs,D,pts:best.pts,F:best.F,U:best.Um})}
+  let peaks=[];
+  for(let i=0;i<bins.length;i++){const b=bins[i];if(b.H<0.25)continue;if((bins[i-1]?.H||0)>b.H||(bins[i+1]?.H||0)>b.H)continue;peaks.push(b)}
+  peaks.sort((a,b)=>b.H-a.H);const out=[];for(const p of peaks){if(out.every(o=>Math.abs(o.dir-p.dir)>14))out.push(p);if(out.length>=3)break}
+  fetchRuns=bins.filter(b=>b.H>0.25&&b.pts);
+  const tr=out.map(p=>({H:p.H,T:p.T,dir:p.dir,eta:p.eta,src:`${p.Hs.toFixed(1)} m seas, ${Math.round(p.U)} m/s wind over ${Math.round(p.F)} km, ${Math.round(p.D)} km away`}));
+  if(st.sh>0)tr.push({H:st.sh,T:17,dir:205,eta:null,src:'Southern Hemisphere storm (set by slider)'});
+  return tr}
+
+/* ---------- break model ---------- */
+const L0=T=>G*T*T/(2*Math.PI);
+const tideSim=h=>0.85+0.52*Math.cos(2*Math.PI*h/12.42-1.1)+0.32*Math.cos(2*Math.PI*h/23.93-0.5)+0.2*Math.cos(2*Math.PI*h/12-1.9);
+function tideAt(b,h){const lv=st.mode==='live'&&st.live?.sea?.[b.id];if(lv&&lv[h]!=null)return lv[h]+0.85;return tideSim(h)}
+function trainsFor(b){if(st.man)return[{H:st.mH,T:st.mT,dir:st.mD,src:'Your input'}];if(st.mode==='live'&&st.live?.sw?.[b.id])return st.live.sw[b.id];return st.trains}
+function windFor(b){const lw=st.mode==='live'&&st.live?.wind?.[b.id];return lw?lw:{s:st.wS,d:st.wD}}
+function model(b){
+  const tr=trainsFor(b),tide=tideAt(b,st.tH),w=windFor(b);let e2=0,dom=null;
+  const parts=tr.map(t=>{const d=adiff(t.dir,b.face),E=exposure(b,t.dir,t.T),Kr=Math.abs(d)<(b.prof==='point'?115:95)?Math.max(b.prof==='point'?0.55:0,Math.sqrt(Math.max(Math.cos(d*D2R),0.12))):0;
+    const H0=t.H*Math.sqrt(E)*Kr*b.focus;const Hb=H0>0.02?0.39*Math.pow(G,0.2)*Math.pow(t.T*H0*H0,0.4):0;e2+=Hb*Hb;
+    const r={...t,E,H0,Hb};if(!dom||Hb>dom.Hb)dom=r;return r});
+  const Hb=Math.sqrt(e2);const T=dom?.T||10;
+  const slope=b.slope*clamp(1+b.ts*(b.tm-tide),0.4,2.2);
+  let xi=Hb>0.05?slope/Math.sqrt(Hb/L0(T)):0;
+  const off=Math.cos(adiff(w.d,(b.face+180)%360)*D2R);
+  const wf=1+0.12*off*Math.min(w.s/5,1.6);xi*=wf;
+  let shape,why;
+  if(Hb<0.25){shape='Flat';why='Not enough swell reaches this break right now.'}
+  else if(xi<0.4){shape='Spilling, soft';why='The seafloor is gentle compared with how steep the waves are, so the crest crumbles down the face.'}
+  else if(xi<0.75){shape='Plunging, workable walls';why='The bottom rises fast enough that the lip pitches forward, giving makeable, peeling walls.'}
+  else if(xi<2){shape='Hollow, barreling';why='A steep bottom and long-period swell make the lip throw out, leaving a tube.'}
+  else{shape='Surging shorebreak';why='The bottom is so steep the wave surges up without fully breaking, then dumps on the sand.'}
+  if(w.s>=6&&off<-0.3){shape+=', blown out';why+=' Onshore wind is crumbling the faces.'}else if(w.s>=3&&off>0.5)why+=' Offshore wind is holding the faces up and making them cleaner.';
+  return{parts,Hb,T,dom,xi,shape,why,tide,slope,w,off}}
+
+/* ---------- canvases ---------- */
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;const W=Math.max(1,Math.round(r.width)),H=Math.max(1,Math.round(r.height));if(c.width!==W*d||c.height!==H*d){c.width=W*d;c.height=H*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return[x,W,H]}
+const colH=ft=>ft<1?'#9fb6bf':ft<3?'#4fb3a0':ft<5?'#2f8fd6':ft<8?'#7a4fd6':ft<12?'#ff8a35':'#ff3b3b';
+
+/* Pacific map */
+const pac=$('pac');let pacT=null;
+function pacProj(W,H){const kx=Math.cos(40*D2R);const sx=W/((PB.e-PB.w)*kx),sy=H/(PB.n-PB.s);const s=Math.min(sx,sy);const ox=(W-(PB.e-PB.w)*kx*s)/2,oy=(H-(PB.n-PB.s)*s)/2;
+  return{p:(lon,lat)=>[ox+(lon-PB.w)*kx*s,oy+(PB.n-lat)*s],inv:(x,y)=>[PB.w+(x-ox)/(kx*s),PB.n-(y-oy)/s],s}}
+let particles=[];
+function drawPac(t){
+  const [x,W,H]=fit(pac);const pr=pacProj(W,H);pacT=pr;const p=pr.p;
+  const ink=css('--ink'),sea=css('--sea'),land=css('--land'),edge=css('--landedge'),coral='#ff5b35',blue=css('--blue');
+  x.fillStyle=sea;x.fillRect(0,0,W,H);
+  // pressure shading
+  const cs=Math.max(4,pr.s);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const v=P[j*NX+i]-1013;if(Math.abs(v)<3)continue;const [px,py]=p(PB.w+i-0.5,PB.s+j+0.5);x.fillStyle=v<0?`rgba(255,91,53,${Math.min(0.32,-v/120)})`:`rgba(47,95,208,${Math.min(0.22,v/110)})`;x.fillRect(px,py,cs*Math.cos(40*D2R)+1,cs+1)}
+  // jet divergence zone
+  if(st.mode==='sim'){x.fillStyle='rgba(122,79,214,.12)';for(let lon=PB.w;lon<PB.e;lon+=1)for(let lat=PB.s;lat<PB.n;lat+=1)if(inDiv(lon,lat)){const [a,b2]=p(lon,lat+1);x.fillRect(a,b2,pr.s*Math.cos(40*D2R)+1,pr.s+1)}}
+  // isobars (marching squares)
+  x.strokeStyle=ink;x.globalAlpha=.45;x.lineWidth=1;x.beginPath();
+  for(let lev=940;lev<=1048;lev+=4){for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){
+    const a=P[j*NX+i],b=P[j*NX+i+1],c=P[(j+1)*NX+i+1],d=P[(j+1)*NX+i];
+    const pts=[];const e=(v1,v2,x1,y1,x2,y2)=>{if((v1-lev)*(v2-lev)<0){const t=(lev-v1)/(v2-v1);pts.push(p(PB.w+x1+(x2-x1)*t,PB.s+y1+(y2-y1)*t))}};
+    e(a,b,i,j,i+1,j);e(b,c,i+1,j,i+1,j+1);e(c,d,i+1,j+1,i,j+1);e(d,a,i,j+1,i,j);
+    if(pts.length>=2){x.moveTo(...pts[0]);x.lineTo(...pts[1])}if(pts.length===4){x.moveTo(...pts[2]);x.lineTo(...pts[3])}}}
+  x.stroke();x.globalAlpha=1;
+  // fetch
+  x.lineCap='round';for(const r of fetchRuns){x.strokeStyle=coral;x.globalAlpha=clamp(r.H/3,0.25,0.95);x.lineWidth=clamp(r.H*3,2,9);x.beginPath();r.pts.forEach((q,i)=>{const [a,b2]=p(q.lo,q.la);i?x.lineTo(a,b2):x.moveTo(a,b2)});x.stroke()}
+  x.globalAlpha=1;
+  // great circle to strongest train
+  for(const tr of st.trains.filter(t=>t.eta!=null)){x.setLineDash([4,5]);x.strokeStyle=coral;x.lineWidth=1.2;x.beginPath();for(let k=0;k<=60;k++){const [la,lo]=dest(REF[0],REF[1],tr.dir,k*80);if(lo<PB.w)break;const [a,b2]=p(lo,la);k?x.lineTo(a,b2):x.moveTo(a,b2)}x.stroke();x.setLineDash([])}
+  // wind arrows
+  x.strokeStyle=ink;x.globalAlpha=.55;x.lineWidth=1.1;
+  for(let j=2;j<NY;j+=4)for(let i=2;i<NX;i+=4){const k=j*NX+i,u=U[k],v=V[k],m=Math.hypot(u,v);if(m<3)continue;const [a,b2]=p(PB.w+i,PB.s+j);const L=clamp(m*0.9,4,20),ux=u/m,vy=-v/m;
+    x.beginPath();x.moveTo(a-ux*L/2,b2-vy*L/2);x.lineTo(a+ux*L/2,b2+vy*L/2);x.lineTo(a+ux*L/2-ux*4-vy*3,b2+vy*L/2-vy*4+ux*3);x.stroke()}
+  x.globalAlpha=1;
+  // land
+  x.fillStyle=land;x.strokeStyle=edge;x.lineWidth=1;for(const r of COAST.pac){x.beginPath();r.forEach((q,i)=>{const [a,b2]=p(q[0],q[1]);i?x.lineTo(a,b2):x.moveTo(a,b2)});x.closePath();x.fill();x.stroke()}
+  // jet
+  x.strokeStyle='#7a4fd6';x.lineWidth=4;x.globalAlpha=.85;
+  if(st.mode==='live'&&liveJet){for(const q of liveJet){if(q.s<30)continue;const [a,b2]=p(q.lon,q.lat);const L=clamp(q.s*0.35,8,26),r=q.d*D2R,ux=-Math.sin(r),vy=Math.cos(r);x.lineWidth=q.s>60?4:2.5;x.beginPath();x.moveTo(a-ux*L/2,b2-vy*L/2);x.lineTo(a+ux*L/2,b2+vy*L/2);x.stroke()}}
+  else{x.beginPath();for(let lon=PB.w;lon<=PB.e;lon+=1){const [a,b2]=p(lon,jetLat(lon));lon===PB.w?x.moveTo(a,b2):x.lineTo(a,b2)}x.stroke();
+    const ph=(t/1000*st.jet.sp/40)%10;x.fillStyle='#7a4fd6';for(let lon=PB.w+ph;lon<PB.e;lon+=10){const [a,b2]=p(lon,jetLat(lon)),[c,d]=p(lon+0.5,jetLat(lon+0.5));const an=Math.atan2(d-b2,c-a);x.save();x.translate(a,b2);x.rotate(an);x.beginPath();x.moveTo(7,0);x.lineTo(-5,-5);x.lineTo(-5,5);x.fill();x.restore()}}
+  x.globalAlpha=1;
+  // learning particles
+  if(st.learn){if(particles.length<500)for(let n=0;n<20;n++)particles.push({lon:PB.w+Math.random()*80,lat:PB.s+Math.random()*48,a:Math.random()*120});
+    x.fillStyle=ink;for(const q of particles){const [u,v]=windAt(q.lon,q.lat);if(!RM){q.lon+=u*0.0025/Math.cos(q.lat*D2R);q.lat+=v*0.0025}q.a++;const [a,b2]=p(q.lon,q.lat);x.globalAlpha=Math.min(0.7,Math.hypot(u,v)/25)*Math.sin(Math.min(q.a,150)/150*Math.PI);x.fillRect(a,b2,2,2)}
+    particles=particles.filter(q=>q.a<150&&q.lon>PB.w&&q.lon<PB.e&&q.lat>PB.s&&q.lat<PB.n);x.globalAlpha=1}
+  // systems
+  if(st.mode==='sim')st.sys.forEach((s,i)=>{const [a,b2]=p(s.lon,s.lat);const c=s.t==='L'?coral:blue;
+    if(i===st.sel){x.strokeStyle=c;x.lineWidth=2;x.beginPath();x.arc(a,b2,24,0,7);x.stroke()}
+    x.fillStyle=c;x.font='800 26px Archivo,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s.t,a,b2);
+    x.font='700 13px Archivo,sans-serif';x.fillStyle=ink;x.fillText(Math.round(s.p)+' hPa',a,b2+22);
+    if(st.learn){x.font='600 12px Archivo,sans-serif';x.fillStyle=c;x.fillText(s.t==='L'?'air rising, clouds':'air sinking, clear',a,b2-32)}});
+  // CA ref
+  const [ra,rb]=p(REF[1],REF[0]);x.fillStyle=coral;x.beginPath();x.arc(ra,rb,4,0,7);x.fill();
+  x.fillStyle=ink;x.font='600 12px Archivo,sans-serif';x.textAlign='right';x.textBaseline='alphabetic';x.fillText(st.mode==='live'?'GFS now':'Hour '+st.hour,W-10,H-10);
+}
+
+/* California map */
+const caC=$('ca');const cav={cx:-119.55,cy:34.25,s:0};let shadowCache={};
+function caProj(W,H){if(!cav.s)cav.s=st.region==='sbv'?Math.min(W/(1.5*0.82),H/1.1):Math.min(W/(9*0.81),H/9.5);const kx=Math.cos(cav.cy*D2R);return{p:(lon,lat)=>[W/2+(lon-cav.cx)*cav.s*kx,H/2-(lat-cav.cy)*cav.s],inv:(x,y)=>[cav.cx+(x-W/2)/(cav.s*kx),cav.cy-(y-H/2)/cav.s]}}
+let WATER=null;
+const GRIDS={all:{s:31.5,n:38.6,w:-124.2,e:-116.8,d:0.1},sbv:{s:33.78,n:34.62,w:-120.7,e:-118.85,d:0.02}};const GP={},GS={},GF={};
+function gridPts(k){if(GP[k])return GP[k];const g=GRIDS[k],o=[];for(let lat=g.s;lat<=g.n;lat+=g.d)for(let lon=g.w;lon<=g.e;lon+=g.d)if(!onLand(COAST.ca,lon,lat))o.push([lon,lat]);return GP[k]=o}
+function gridOpen(k,dir){const d=Math.round(dir/2)*2,key=k+d;if(GS[key])return GS[key];const pts=gridPts(k);return GS[key]=pts.map(q=>rayHit(q[0],q[1],d,350,0.05)===null?1:0)}
+function hsField(k,tr){const key=k+'|'+tr.map(t=>t.H.toFixed(2)+'/'+Math.round(t.dir)).join(',');if(GF.key===key)return GF.v;
+  const pts=gridPts(k);const opens=tr.map(t=>gridOpen(k,t.dir));const d=GRIDS[k].d;
+  const raw=pts.map((q,i)=>{let e=0;tr.forEach((t,n)=>e+=t.H*t.H*opens[n][i]);return e});
+  // light diffraction blur so shadow edges soften
+  const idx={};pts.forEach((q,i)=>idx[Math.round(q[0]/d)+','+Math.round(q[1]/d)]=i);
+  const v=pts.map((q,i)=>{let s=0,n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const j=idx[(Math.round(q[0]/d)+a)+','+(Math.round(q[1]/d)+b)];if(j!=null){s+=raw[j]*(a||b?0.5:1);n+=a||b?0.5:1}}return Math.sqrt(s/n)});
+  GF.key=key;GF.v=v;return v}
+const HSC=[[0,[30,58,138]],[2,[43,140,190]],[4,[65,182,196]],[6,[127,205,107]],[8,[254,224,139]],[10,[252,141,89]],[12,[215,48,31]],[16,[122,1,119]]];
+function hsCol(ft,a){let i=0;while(i<HSC.length-2&&ft>HSC[i+1][0])i++;const [f0,c0]=HSC[i],[f1,c1]=HSC[i+1];const t=clamp((ft-f0)/(f1-f0),0,1);return`rgba(${c0.map((c,k)=>Math.round(c+(c1[k]-c)*t)).join(',')},${a})`}
+function shadowGrid(dir){const k=Math.round(dir/3)*3;if(shadowCache[k])return shadowCache[k];
+  if(!WATER){WATER=[];for(let lat=31.5;lat<=38.6;lat+=0.1)for(let lon=-124.2;lon<=-116.8;lon+=0.1){if(!onLand(COAST.ca,lon,lat))WATER.push([lon,lat])}}
+  const out=WATER.map(q=>rayHit(q[0],q[1],k,350,0.05)!==null);shadowCache[k]=out;return out}
+function drawCa(t){
+  const [x,W,H]=fit(caC);const pr=caProj(W,H),p=pr.p;
+  x.fillStyle=css('--sea');x.fillRect(0,0,W,H);
+  const ref=BREAKS.find(b=>b.id===st.bid),m=model(ref),dom=m.dom||{dir:285,T:12};
+  // crests
+  const pd=(dom.dir+180)%360,ux=Math.sin(pd*D2R),uy=-Math.cos(pd*D2R);const sp=clamp(dom.T*2.4,14,48),off=RM?0:(t/1000*dom.T*1.6)%sp;
+  x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.4;x.beginPath();const R=Math.hypot(W,H);
+  for(let d=-R;d<R;d+=sp){const cx=W/2+ux*(d+off),cy=H/2+uy*(d+off);x.moveTo(cx-uy*R,cy+ux*R);x.lineTo(cx+uy*R,cy-ux*R)}x.stroke();
+  // CDIP-style significant wave height field
+  const gk=st.region,gd=GRIDS[gk].d,tr=(st.man?[{H:st.mH,T:st.mT,dir:st.mD}]:st.mode==='live'&&st.live?.sw?.[ref.id]?st.live.sw[ref.id]:st.trains);
+  if(tr.length){const pts=gridPts(gk),hv=hsField(gk,tr),cw=gd*cav.s,kx=Math.cos(cav.cy*D2R);
+    pts.forEach((q,i)=>{const [a,b2]=p(q[0]-gd/2,q[1]+gd/2);if(a>W||b2>H||a<-cw*2||b2<-cw*2)return;x.fillStyle=hsCol(hv[i]*M2F,1);x.fillRect(Math.floor(a),Math.floor(b2),Math.ceil(cw*kx)+1,Math.ceil(cw)+1)});
+    // direction arrows
+    const step=Math.max(1,Math.round(38/(cw)));x.strokeStyle='rgba(10,20,30,.55)';x.lineWidth=1.2;
+    const dm=tr.reduce((a,b)=>b.H>a.H?b:a);const ang=(dm.dir+180)*D2R,ax=Math.sin(ang),ay=-Math.cos(ang);
+    pts.forEach((q,i)=>{const gi=Math.round((q[0]-GRIDS[gk].w)/gd),gj=Math.round((q[1]-GRIDS[gk].s)/gd);if(gi%step||gj%step||hv[i]<0.15)return;const [a,b2]=p(q[0],q[1]);if(a<0||a>W||b2<0||b2>H)return;const L=9;
+      x.beginPath();x.moveTo(a-ax*L,b2-ay*L);x.lineTo(a+ax*L,b2+ay*L);x.lineTo(a+ax*L-ax*4-ay*3,b2+ay*L-ay*4+ax*3);x.moveTo(a+ax*L,b2+ay*L);x.lineTo(a+ax*L-ax*4+ay*3,b2+ay*L-ay*4-ax*3);x.stroke()});
+    // legend
+    const lw=Math.min(240,W-120),lx=10,ly=H-44;x.fillStyle=css('--card');x.globalAlpha=.9;x.fillRect(lx-4,ly-16,lw+8,40);x.globalAlpha=1;
+    for(let i=0;i<lw;i++){x.fillStyle=hsCol(i/lw*16,1);x.fillRect(lx+i,ly,1,10)}
+    x.fillStyle=css('--ink');x.font='600 11px Archivo,sans-serif';x.textAlign='center';x.textBaseline='top';for(const f of[0,4,8,12,16])x.fillText(f+'',lx+f/16*lw,ly+12);
+    x.textAlign='left';x.textBaseline='alphabetic';x.fillText('Significant wave height (ft)',lx,ly-4);
+    // probe readout
+    if(st.probe){const q=st.probe;const i=pts.findIndex(z=>Math.abs(z[0]-q.lon)<gd/2+1e-9&&Math.abs(z[1]-q.lat)<gd/2+1e-9);const hs=i>=0?hv[i]:0;const [a,b2]=p(q.lon,q.lat);
+      x.fillStyle='#ff5b35';x.beginPath();x.arc(a,b2,5,0,7);x.fill();const txt=[`Hs ${(hs*M2F).toFixed(1)} ft (${hs.toFixed(1)} m)`,`Tp ${Math.round(dm.T)} s`,`Dp ${Math.round(dm.dir)}° ${cmp(dm.dir)}`,`${q.lat.toFixed(3)}°N ${Math.abs(q.lon).toFixed(3)}°W`];
+      const bx=clamp(a+10,4,W-170),by=clamp(b2-70,4,H-80);x.fillStyle=css('--card');x.strokeStyle=css('--line');x.beginPath();x.roundRect(bx,by,164,72,8);x.fill();x.stroke();x.fillStyle=css('--ink');x.font='600 12px Archivo,sans-serif';txt.forEach((s2,n)=>x.fillText(s2,bx+8,by+17+n*16))}
+  }
+  // land
+  x.fillStyle=css('--land');x.strokeStyle=css('--landedge');x.lineWidth=1.2;for(const r of COAST.ca){x.beginPath();r.forEach((q,i)=>{const [a,b2]=p(q[0],q[1]);i?x.lineTo(a,b2):x.moveTo(a,b2)});x.closePath();x.fill();x.stroke()}
+  // breaks
+  for(const b of BREAKS){const mm=model(b),ft=mm.Hb*M2F;const [a,b2]=p(b.lon,b.lat);const sel=b.id===st.bid;
+    x.fillStyle=colH(ft);x.strokeStyle=css('--card');x.lineWidth=2;x.beginPath();x.arc(a,b2,sel?9:6.5,0,7);x.fill();x.stroke();
+    if(sel||(st.region==='all'?cav.s>110:cav.s>900)){x.fillStyle=css('--ink');x.font=(sel?'700 ':'500 ')+'12px Archivo,sans-serif';x.textAlign='right';x.textBaseline='middle';x.fillText(b.name.split(',')[0]+'  '+ft.toFixed(0)+' ft',a-12,b2)}}
+  // zoom buttons hint
+  x.fillStyle=css('--card');x.strokeStyle=css('--line');[['+',W-44,10],['−',W-44,54]].forEach(([s,a,b2])=>{x.beginPath();x.roundRect(a,b2,36,38,8);x.fill();x.stroke();x.fillStyle=css('--ink');x.font='700 20px Archivo,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s,a+18,b2+19);x.fillStyle=css('--card')});
+  x.fillStyle=css('--ink');x.font='600 12px Archivo,sans-serif';x.textAlign='left';x.textBaseline='alphabetic';x.textAlign='right';x.fillText('Tap the water for height, period and direction',W-10,H-10);
+}
+
+/* Break: beach view */
+function drawBeach(t){
+  const c=$('beach');const [x,W,H]=fit(c);const b=BREAKS.find(q=>q.id===st.bid),m=model(b);
+  const night=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+  const sky=x.createLinearGradient(0,0,0,H*.4);sky.addColorStop(0,night?'#0b1d33':'#8fc3e6');sky.addColorStop(1,night?'#1b3550':'#e6f2f6');x.fillStyle=sky;x.fillRect(0,0,W,H*.4);
+  const hz=H*.36,bl=H*.72;const sea=x.createLinearGradient(0,hz,0,bl);sea.addColorStop(0,'#2a6f8a');sea.addColorStop(1,'#1f8a99');x.fillStyle=sea;x.fillRect(0,hz,W,H-hz);
+  // incoming lines
+  const T=m.T||10,per=T*1000*(RM?1e9:1);const ph=((t%per)/per);
+  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1;for(let i=0;i<5;i++){const f=((i/5)+ph)%1;const y=hz+(bl-hz-30)*f*f;x.beginPath();x.moveTo(0,y);for(let xx=0;xx<=W;xx+=20)x.lineTo(xx,y-Math.sin(xx/60+i)*f*2);x.stroke()}
+  // breaking wave
+  const pxm=clamp(Math.min((H*.34)/Math.max(m.Hb,0.1),40),6,40),h=m.Hb*pxm;const yb=bl;
+  const right=b.dirn!=='left';const prog=RM?0.45:((t/1000)%(T*0.9))/(T*0.9);
+  const peel=right?-W*.1+prog*W*1.2:W*1.1-prog*W*1.2;
+  const lipW=h*1.1,throwX=clamp((m.xi-0.35)*h*0.9,0,h*1.3)*(right?1:-1);
+  if(m.Hb>=0.2){
+    // whitewater behind peel
+    x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.moveTo(right?-10:W+10,yb+8);
+    for(let i=0;i<=40;i++){const xx=right?(-10+(peel+10)*i/40):(W+10-(W+10-peel)*i/40);x.lineTo(xx,yb-h*0.55-Math.sin(xx*0.15+t/200)*4*(RM?0:1))}x.lineTo(peel,yb+8);x.closePath();x.fill();
+    // face
+    const fg=x.createLinearGradient(0,yb-h,0,yb);fg.addColorStop(0,'#3fb3b8');fg.addColorStop(1,'#0e4f63');x.fillStyle=fg;x.beginPath();x.moveTo(peel,yb);
+    for(let i=0;i<=30;i++){const d=i/30,xx=right?peel+d*(W-peel+20):peel-d*(peel+20);x.lineTo(xx,yb-h*(1-0.45*d))}
+    x.lineTo(right?W+20:-20,yb+4);x.lineTo(peel,yb+4);x.closePath();x.fill();
+    // lip
+    const lx=peel+(right?lipW*0.4:-lipW*0.4);
+    if(m.xi>=0.4&&m.xi<2){x.fillStyle='#46bfc2';x.beginPath();x.moveTo(lx+(right?lipW:-lipW),yb-h);x.quadraticCurveTo(lx-throwX*0.2,yb-h*1.18,lx-throwX,yb-h*0.18);x.lineTo(lx-throwX*0.6,yb-h*0.1);x.quadraticCurveTo(lx,yb-h*0.95,lx+(right?lipW*0.6:-lipW*0.6),yb-h*0.9);x.closePath();x.fill();
+      if(m.xi>=0.75){x.fillStyle='rgba(4,32,44,.85)';x.beginPath();x.ellipse(lx-throwX*0.45,yb-h*0.42,Math.abs(throwX)*0.38+2,h*0.33,0,0,7);x.fill()}
+      x.fillStyle='rgba(255,255,255,.9)';x.beginPath();x.arc(lx-throwX,yb-h*0.15,Math.max(3,h*0.12),0,7);x.fill()}
+    else if(m.xi<0.4){x.fillStyle='rgba(255,255,255,.95)';x.beginPath();x.ellipse(lx,yb-h*0.95,lipW*0.9,h*0.16+2,0,0,7);x.fill()}
+    else{x.fillStyle='rgba(255,255,255,.95)';x.fillRect(0,yb-6,W,10)}
+    // surfer for scale (1.75 m)
+    const sxp=peel+(right?lipW*1.7:-lipW*1.7),sh=1.75*pxm;if(sxp>0&&sxp<W){const sy=yb-h*0.55;x.fillStyle='#10202a';x.fillRect(sxp-sh*0.35,sy+2,sh*0.7,Math.max(2,sh*0.06));x.beginPath();x.arc(sxp,sy-sh*0.82,sh*0.09,0,7);x.fill();x.fillRect(sxp-sh*0.06,sy-sh*0.72,sh*0.12,sh*0.42);x.fillRect(sxp-sh*0.18,sy-sh*0.32,sh*0.36,sh*0.33)}
+  }
+  // sand
+  const tdy=(m.tide-0.85)*8;x.fillStyle=night?'#4d4535':'#e3cf9f';x.beginPath();x.moveTo(0,H*.86-tdy);x.quadraticCurveTo(W/2,H*.82-tdy,W,H*.86-tdy);x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fill();
+  x.fillStyle='rgba(255,255,255,.7)';x.fillRect(0,H*.86-tdy-3,W,3);
+  x.fillStyle=night?'#e4eff2':'#0f2c3a';x.font='600 12px Archivo,sans-serif';x.textAlign='left';x.textBaseline='top';x.fillText('Drawn view from the sand · surfer for scale is 5 ft 9 in',10,10);
+}
+
+/* Break: profile */
+function depth(b,xm){const s=b.slope;switch(b.prof){
+  case'beach':return s*5.85*Math.pow(xm,2/3);
+  case'point':return 0.3+s*xm;
+  case'reef':return xm<150?0.3+s*0.5*xm:0.3+s*75+(xm-150)*s*2.5;
+  case'canyon':return s*5.85*Math.pow(xm,2/3)+(xm>320?60*(1-Math.exp(-(xm-320)/40)):0);
+  case'jetty':return s*xm;
+  case'bigreef':return xm<700?2+6*Math.sin(Math.PI*xm/1000):6.9+13*Math.pow((xm-700)/500,1.3)}}
+function drawProf(){
+  const c=$('prof');const [x,W,H]=fit(c);const b=BREAKS.find(q=>q.id===st.bid),m=model(b);
+  const X=b.prof==='bigreef'?1200:b.prof==='canyon'?500:b.prof==='jetty'?150:400;
+  let maxD=0;for(let i=0;i<=100;i++)maxD=Math.max(maxD,depth(b,X*i/100));maxD=Math.min(Math.max(maxD,4),30);
+  const top=Math.max(m.Hb*1.4,1.5)+1;const sx=xm=>W-12-(W-24)*xm/X,sy=z=>12+(H-30)*(top-z)/(top+maxD);
+  const wl=m.tide-0.85;
+  x.fillStyle=css('--sea');x.beginPath();x.moveTo(sx(0),sy(wl));x.lineTo(sx(X),sy(wl));x.lineTo(sx(X),H);x.lineTo(sx(0),H);x.fill();
+  // break point
+  let xb=null;for(let i=200;i>=0;i--){const xm=X*i/200;if(depth(b,xm)+wl<=m.Hb/0.78){xb=xm;break}}
+  // wave
+  if(m.Hb>0.2&&xb!=null){const H0=m.dom?.H0||m.Hb*0.6;x.strokeStyle=css('--ink');x.lineWidth=1.5;x.beginPath();
+    for(let i=0;i<=200;i++){const xm=X*i/200;const amp=xm>xb?H0/2*(1+0.6*Math.exp(-(xm-xb)/(X*0.15))):Math.max(0.1,m.Hb*0.35*(xm/xb));const ln=Math.max(18,X/7);const z=wl+amp*Math.cos(2*Math.PI*(xm-xb)/ln);i?x.lineTo(sx(xm),sy(z)):x.moveTo(sx(xm),sy(z))}x.stroke();
+    x.fillStyle='#ff5b35';x.beginPath();x.moveTo(sx(xb),sy(wl+m.Hb*0.8));x.lineTo(sx(xb)-6,sy(wl+m.Hb*0.8)-10);x.lineTo(sx(xb)+6,sy(wl+m.Hb*0.8)-10);x.fill();
+    x.font='700 12px Archivo,sans-serif';x.textAlign='center';x.fillText('breaks here, '+Math.round(xb)+' m out',clamp(sx(xb),70,W-70),sy(wl+m.Hb*0.8)-14)}
+  x.fillStyle=css('--land');x.strokeStyle=css('--landedge');x.beginPath();x.moveTo(sx(0),sy(0.8));for(let i=0;i<=200;i++){const xm=X*i/200;x.lineTo(sx(xm),sy(-depth(b,xm)))}x.lineTo(sx(X),H);x.lineTo(sx(0),H);x.closePath();x.fill();x.stroke();
+  x.fillStyle=css('--mute');x.font='500 12px Archivo,sans-serif';x.textAlign='left';x.fillText('Shore',8,H-8);x.textAlign='right';x.fillText(X+' m offshore · '+PROFN[b.prof].toLowerCase()+' (typical shape, not survey data)',W-8,H-8);
+}
+
+/* Break: swell window rose */
+function drawRose(){
+  const c=$('rose');const [x,W,H]=fit(c);const b=BREAKS.find(q=>q.id===st.bid),m=model(b);
+  const cx=W/2,cy=H-14,R=Math.min(W/2-30,H-34);
+  x.strokeStyle=css('--line');x.lineWidth=1;for(const f of[0.5,1]){x.beginPath();x.arc(cx,cy,R*f,Math.PI,2*Math.PI);x.stroke()}
+  const toXY=(d,r)=>{const a=(d-270)*D2R;return[cx+Math.sin(a+Math.PI/2)*0+r*Math.cos((d-270)*D2R-Math.PI/2+Math.PI/2)*1,0]};
+  const P2=(d,r)=>{const a=(d-180)*D2R;return[cx-r*Math.cos(a),cy-r*Math.sin(a)]};
+  x.fillStyle='rgba(255,91,53,.55)';x.beginPath();x.moveTo(cx,cy);for(let d=180;d<=360;d++){const e=exposure(b,d,14);const [a,c2]=P2(d,R*e);x.lineTo(a,c2)}x.closePath();x.fill();
+  x.fillStyle=css('--mute');x.font='600 12px Archivo,sans-serif';x.textAlign='center';x.textBaseline='middle';
+  for(const [d,l] of[[180,'S'],[225,'SW'],[270,'W'],[315,'NW'],[360,'N']]){const [a,c2]=P2(d,R+16);x.fillText(l,a,c2)}
+  for(const t of m.parts){if(t.dir<180||t.dir>360)continue;const [a,c2]=P2(t.dir,R*clamp(t.H/4,0.15,1));x.fillStyle=css('--ink');x.beginPath();x.arc(a,c2,5,0,7);x.fill()}
+  const [fa,fb]=P2(b.face,R*0.25);x.strokeStyle=css('--ink');x.lineWidth=2;x.beginPath();x.moveTo(cx,cy);x.lineTo(fa,fb);x.stroke();
+}
+
+/* Tide */
+function drawTide(){
+  const c=$('tide');const [x,W,H]=fit(c);const b=BREAKS.find(q=>q.id===st.bid);
+  const vals=[];for(let h=0;h<48;h++)vals.push(tideAt(b,h));const mn=-0.5,mx=2.3;
+  const sx=h=>8+(W-16)*h/47,sy=v=>8+(H-26)*(mx-v)/(mx-mn);
+  x.fillStyle='rgba(47,143,214,.18)';x.beginPath();x.moveTo(sx(0),H-18);vals.forEach((v,h)=>x.lineTo(sx(h),sy(v)));x.lineTo(sx(47),H-18);x.fill();
+  x.strokeStyle=css('--blue');x.lineWidth=2;x.beginPath();vals.forEach((v,h)=>h?x.lineTo(sx(h),sy(v)):x.moveTo(sx(h),sy(v)));x.stroke();
+  x.strokeStyle='#ff5b35';x.beginPath();x.moveTo(sx(st.tH),4);x.lineTo(sx(st.tH),H-18);x.stroke();
+  x.fillStyle=css('--mute');x.font='500 12px Archivo,sans-serif';x.textAlign='center';for(const h of[0,12,24,36]){x.fillText(h%24===0?(h?'Tomorrow':'Today'):'noon',sx(h)+(h?0:20),H-4)}
+}
+
+/* Learning cross-section */
+let xpart=[];
+function drawX(t){
+  if(!st.learn)return;const c=$('xsec');const [x,W,H]=fit(c);const lowP=+$('xL').value,str=(1013-lowP)/50+0.15;
+  const gnd=H-30,top=40,hx=W*0.22,lx=W*0.72;
+  const sky=x.createLinearGradient(0,0,0,gnd);sky.addColorStop(0,css('--deep'));sky.addColorStop(1,css('--sea'));x.fillStyle=sky;x.fillRect(0,0,W,gnd);
+  x.fillStyle=css('--land');x.fillRect(0,gnd,W,H-gnd);
+  // clouds over low
+  x.fillStyle='rgba(255,255,255,.85)';const ch=(gnd-top)*clamp(str,0.2,1);for(let i=0;i<7;i++){x.beginPath();x.arc(lx+(i-3)*18,gnd-ch*0.55-Math.abs(i-3)*6,20+str*14,0,7);x.fill()}
+  x.fillStyle='rgba(120,140,160,.6)';for(let i=0;i<14;i++){const rx=lx-50+i*7.5,ry=gnd-ch*0.3+((t/8+i*37)%(ch*0.3));x.fillRect(rx,ry,1.5,7)}
+  // jet
+  x.fillStyle='#7a4fd6';x.beginPath();x.arc(lx+30,top,10,0,7);x.fill();x.fillStyle=css('--card');x.font='700 12px Archivo,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('×',lx+30,top);
+  // particles loop: up at low, across top, down at high, across bottom
+  if(xpart.length<120)xpart.push({s:Math.random()});const sp=RM?0:0.0009*(0.4+str);
+  const path=s=>{s=((s%1)+1)%1;const pw=lx-hx,ph=gnd-top-20;const per=2*(pw+ph);let d=s*per;
+    if(d<ph)return[lx,gnd-10-d,'up'];d-=ph;if(d<pw)return[lx-d,top+10,'out'];d-=pw;if(d<ph)return[hx,top+10+d,'down'];d-=ph;return[hx+d,gnd-10,'in']};
+  for(const q of xpart){q.s+=sp;const [a,b2,k]=path(q.s);x.fillStyle=k==='up'?'#ff5b35':k==='down'?css('--blue'):css('--ink');x.globalAlpha=.75;x.beginPath();x.arc(a+(Math.sin(q.s*80)*6),b2,2.4,0,7);x.fill()}
+  x.globalAlpha=1;x.fillStyle=css('--ink');x.font='800 30px Archivo,sans-serif';x.fillText('H',hx,gnd+15);x.fillStyle='#ff5b35';x.fillText('L',lx,gnd+15);
+  x.font='600 12px Archivo,sans-serif';x.fillStyle=css('--ink');x.fillText('sinking air: warms, dries, clear sky',hx,top-14>12?gnd-40:gnd-40);
+  x.fillText('rising air: cools, clouds, rain',lx,top+34+ch*0.0);x.fillText('jet stream (into page)',lx+30,top-18>8?top-18:12);
+  x.fillText('surface wind blows from high to low',W/2,gnd-22);
+}
+
+/* ---------- UI ---------- */
+function setP(id,v){const e=$(id);if(e)e.textContent=v}
+function syncCtl(){
+  const s=st.sys[st.sel];setP('selName',s?(s.t==='L'?'Low ':'High ')+Math.round(s.p)+' hPa':'none');if(s){$('selP').value=s.p;$('selR').value=s.r;setP('selRv',s.r+' km')}
+  $('jLat').value=st.jet.lat;setP('jLatv',st.jet.lat+'°N');$('jAmp').value=st.jet.amp;setP('jAmpv',st.jet.amp+'°');$('jTr').value=st.jet.tr;setP('jTrv',Math.abs(st.jet.tr)+'°W');$('jSp').value=st.jet.sp;setP('jSpv',st.jet.sp+' m/s');
+  $('dur').value=st.dur;setP('durv',st.dur+' h');$('sh').value=st.sh;setP('shv',st.sh?st.sh.toFixed(1)+' m @ 17 s':'off');
+  $('tH').value=st.tH;setP('tHv',(st.tH<24?'Today ':'Tomorrow ')+fmtH(st.tH%24));$('wS').value=st.wS;setP('wSv',Math.round(st.wS*1.94)+' kt');$('wD').value=st.wD;setP('wDv',st.wD+'° '+cmp(st.wD));
+  $('mH').value=st.mH;setP('mHv',(st.mH*M2F).toFixed(1)+' ft');$('mT').value=st.mT;setP('mTv',st.mT+' s');$('mD').value=st.mD;setP('mDv',st.mD+'° '+cmp(st.mD));
+  setP('clock',st.mode==='live'?'Live GFS':'Hour '+st.hour);
+}
+const fmtH=h=>(h%12||12)+(h<12?' am':' pm');
+function recompute(){buildField();if(st.mode==='sim'||!st.live)st.trains=computeTrains();else st.trains=computeTrains();renderBreak()}
+function renderBreak(){
+  const b=BREAKS.find(q=>q.id===st.bid),m=model(b);
+  setP('brkType',PROFN[b.prof]+' · faces '+cmp(b.face));
+  const ft=m.Hb*M2F;setP('hb',m.Hb<0.1?'Flat':(ft<3?ft.toFixed(1):Math.round(ft))+' ft');setP('hbm',m.Hb>=0.1?'breaking height, '+m.Hb.toFixed(1)+' m':'');
+  setP('shape',m.shape);setP('shapeWhy',m.why);
+  const ti=m.tide*M2F;const tfit=Math.abs(m.tide-b.tm)<0.35?'good for this spot':m.tide<b.tm?'low for this spot':'high for this spot';
+  $('kv').innerHTML=[['Dominant swell',m.dom&&m.dom.Hb>0?`${(m.dom.H*M2F).toFixed(1)} ft · ${Math.round(m.dom.T)} s · ${cmp(m.dom.dir)}`:'none'],['Open to it',m.dom?Math.round(m.dom.E*100)+'%':'–'],['Tide',`${ti.toFixed(1)} ft, ${tfit}`],['Wind',`${Math.round(m.w.s*1.94)} kt ${m.off>0.4?'offshore':m.off<-0.4?'onshore':'cross-shore'}`],['Shape number',m.xi?m.xi.toFixed(2):'–']].map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
+  const near=m.dom&&m.dom.Hb>0?(()=>{const d=m.dom,w=2*Math.PI/d.T,k=kOf(w,10),c=w/k,c0=G*d.T/(2*Math.PI);const th=Math.asin(clamp(Math.sin(adiff(d.dir,b.face)*D2R)*c/c0,-1,1))/D2R;const kh=k*10,cg=c/2*(1+2*kh/Math.sinh(2*kh));return{H:d.H0*Math.sqrt((G/(2*w))/cg),T:d.T,dir:(b.face+th+360)%360}})():null;
+  const rowsC=[['Offshore (buoy)',m.dom],['10 m depth, after refraction',near],['Breaking at the break',m.dom?{H:m.Hb,T:m.dom.T,dir:near?near.dir:m.dom.dir}:null]];
+  $('cdip').innerHTML='<thead><tr><th></th><th>Hs ft</th><th>Tp s</th><th>Dp °</th></tr></thead><tbody>'+rowsC.map(([k,v])=>`<tr><td>${k}</td><td>${v&&v.H>0.02?(v.H*M2F).toFixed(1):'–'}</td><td>${v?Math.round(v.T):'–'}</td><td>${v?Math.round(v.dir)+' '+cmp(v.dir):'–'}</td></tr>`).join('')+'</tbody>';
+  $('trains').innerHTML=(trainsFor(b).length?trainsFor(b):[]).map(t=>`<li><span><b>${(t.H*M2F).toFixed(1)} ft @ ${Math.round(t.T)} s from ${Math.round(t.dir)}° ${cmp(t.dir)}</b></span><span>${t.eta!=null?'arrives in '+(t.eta/24).toFixed(1)+' days · ':''}${esc(t.src||'')}</span></li>`).join('')||'<li>No swell reaching California in this setup. Deepen a low or move it toward the coast.</li>';
+  drawProf();drawRose();drawTide();if(st.view==='pool')poolBuild();if(st.view==='sat'&&st.gOK)gUpdate();
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function fillBrk(){const list=BREAKS.filter(b=>st.region==='all'||b.reg==='sbv');$('brk').innerHTML=list.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');if(!list.some(b=>b.id===st.bid))st.bid=list[0].id;$('brk').value=st.bid}
+fillBrk();$('region').value=st.region;
+$('region').onchange=e=>{st.region=e.target.value;fillBrk();if(st.region==='sbv'){cav.cx=-119.55;cav.cy=34.25}else{cav.cx=-119.2;cav.cy=35.4}cav.s=0;selectBreak(st.bid,false)};
+$('brk').onchange=e=>selectBreak(e.target.value,false);
+function selectBreak(id,zoom){st.bid=id;$('brk').value=id;try{localStorage.setItem('swlab',JSON.stringify({bid:id,region:st.region}))}catch(e){}if(zoom){const b=BREAKS.find(q=>q.id===id);cav.cx=b.lon-0.15;cav.cy=b.lat;cav.s=Math.max(cav.s,260)}renderBreak();if(st.view!=='beach'&&st.gOK)gShow(st.view)}
+const bindR=(id,fn)=>$(id).addEventListener('input',e=>{fn(+e.target.value);syncCtl();recompute()});
+bindR('selP',v=>{const s=st.sys[st.sel];if(s)s.p=v});bindR('selR',v=>{const s=st.sys[st.sel];if(s)s.r=v});
+bindR('jLat',v=>st.jet.lat=v);bindR('jAmp',v=>st.jet.amp=v);bindR('jTr',v=>st.jet.tr=v);bindR('jSp',v=>st.jet.sp=v);bindR('dur',v=>st.dur=v);bindR('sh',v=>st.sh=v);
+const bindB=(id,fn)=>$(id).addEventListener('input',e=>{fn(+e.target.value);syncCtl();renderBreak()});
+bindB('tH',v=>st.tH=v);bindB('wS',v=>st.wS=v);bindB('wD',v=>st.wD=v);bindB('mH',v=>st.mH=v);bindB('mT',v=>st.mT=v);bindB('mD',v=>st.mD=v);
+$('xL').addEventListener('input',e=>setP('xLv',e.target.value+' hPa'));setP('xLv','975 hPa');
+$('manT').onchange=e=>{st.man=e.target.checked;$('manBox').hidden=!st.man;renderBreak()};
+$('preset').onchange=e=>loadPreset(e.target.value);
+$('addL').onclick=()=>{st.sys.push({t:'L',lat:45,lon:-160,p:985,r:900});st.sel=st.sys.length-1;syncCtl();recompute()};
+$('addH').onclick=()=>{st.sys.push({t:'H',lat:32,lon:-140,p:1028,r:1500});st.sel=st.sys.length-1;syncCtl();recompute()};
+$('delSys').onclick=()=>{st.sys.splice(st.sel,1);st.sel=0;syncCtl();recompute()};
+function step(){st.hour+=6;
+  for(const s of st.sys){const jl=jetLat(s.lon),near=Math.abs(s.lat-jl)<12;
+    if(s.t==='L'){const sp=near?st.jet.sp*0.22:4;const slope=jetSlope(s.lon);const ang=Math.atan(slope*0.6);
+      s.lon+=sp*Math.cos(ang)*6*3.6/(111.32*Math.cos(s.lat*D2R));s.lat+=sp*Math.sin(ang)*6*3.6/110.6+(near?(jl-s.lat)*0.08:0);
+      s.p+=inDiv(s.lon,s.lat)?-3*st.jet.sp/60:+1.5;if(st.flux&&s.lon<-124)s.p+=st.flux/4;if(s.lon>-124)s.p+=3}
+    else{s.lon+=0.3}
+    s.p=clamp(s.p,940,1040)}
+  st.sys=st.sys.filter(s=>!(s.t==='L'&&(s.p>1011||s.lon>-105)));if(st.sel>=st.sys.length)st.sel=0;syncCtl();recompute()}
+let playT=null;$('play').onclick=()=>{if(playT){clearInterval(playT);playT=null;$('play').textContent='Play 6‑hour steps'}else{playT=setInterval(step,900);$('play').textContent='Pause'}};
+$('step').onclick=step;
+function setTab(k){st.tab=k;$('tPac').setAttribute('aria-pressed',k==='pac');$('tCa').setAttribute('aria-pressed',k==='ca');$('pacFig').hidden=k!=='pac';$('caFig').hidden=k!=='ca';$('legPac').hidden=k!=='pac';$('legCa').hidden=k!=='ca';$('pacCtl').hidden=k!=='pac'||st.mode==='live'}
+$('tPac').onclick=()=>setTab('pac');$('tCa').onclick=()=>setTab('ca');
+$('learnT').onchange=e=>{st.learn=e.target.checked;$('learnBox').classList.toggle('on',st.learn);if(st.learn&&st.lt==='cor')globeInit()};
+st.lt='rise';document.querySelectorAll('[data-lt]').forEach(bn=>bn.onclick=()=>{st.lt=bn.dataset.lt;document.querySelectorAll('[data-lt]').forEach(o=>o.setAttribute('aria-pressed',o===bn));['rise','cor','evap'].forEach(k=>$('lt-'+k).classList.toggle('on',k===st.lt));if(st.lt==='cor')globeInit()});
+
+/* pointer: pacific drag */
+let drag=null;
+pac.addEventListener('pointerdown',e=>{if(st.mode!=='sim'||!pacT)return;const r=pac.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  let bi=-1,bd=30;st.sys.forEach((s,i)=>{const [a,b]=pacT.p(s.lon,s.lat);const d=Math.hypot(a-mx,b-my);if(d<bd){bd=d;bi=i}});
+  if(bi>=0){st.sel=bi;drag=bi;pac.setPointerCapture(e.pointerId);syncCtl()}});
+pac.addEventListener('pointermove',e=>{if(drag==null)return;const r=pac.getBoundingClientRect();const [lon,lat]=pacT.inv(e.clientX-r.left,e.clientY-r.top);const s=st.sys[drag];s.lon=clamp(lon,PB.w+1,PB.e-1);s.lat=clamp(lat,PB.s+1,PB.n-1);buildField();throttleRe()});
+pac.addEventListener('pointerup',()=>{if(drag!=null){drag=null;recompute()}});
+let reT=0;function throttleRe(){const n=performance.now();if(n-reT>120){reT=n;st.trains=computeTrains();renderBreak()}}
+/* pointer: california pan/zoom/select */
+let pan=null;
+caC.addEventListener('pointerdown',e=>{const r=caC.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,W=r.width;
+  if(mx>W-44&&mx<W-8&&my>10&&my<48){zoomCa(1.6,W/2,r.height/2);return}if(mx>W-44&&mx<W-8&&my>54&&my<92){zoomCa(1/1.6,W/2,r.height/2);return}
+  pan={x:e.clientX,y:e.clientY,cx:cav.cx,cy:cav.cy,moved:false};caC.setPointerCapture(e.pointerId)});
+caC.addEventListener('pointermove',e=>{if(!pan)return;const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(Math.hypot(dx,dy)>4)pan.moved=true;cav.cx=pan.cx-dx/(cav.s*Math.cos(cav.cy*D2R));cav.cy=pan.cy+dy/cav.s});
+caC.addEventListener('pointerup',e=>{if(pan&&!pan.moved){const r=caC.getBoundingClientRect(),pr=caProj(r.width,r.height);let best=null,bd=22;for(const b of BREAKS){const [a,c]=pr.p(b.lon,b.lat);const d=Math.hypot(a-(e.clientX-r.left),c-(e.clientY-r.top));if(d<bd){bd=d;best=b}}if(best)selectBreak(best.id,true);else{const [lon,lat]=pr.inv(e.clientX-r.left,e.clientY-r.top);const gd=GRIDS[st.region].d,g=GRIDS[st.region];st.probe={lon:g.w+Math.round((lon-g.w)/gd)*gd,lat:g.s+Math.round((lat-g.s)/gd)*gd}}}pan=null});
+caC.addEventListener('wheel',e=>{e.preventDefault();const r=caC.getBoundingClientRect();zoomCa(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+function zoomCa(f,mx,my){const r=caC.getBoundingClientRect(),pr=caProj(r.width,r.height);const [lon,lat]=pr.inv(mx,my);cav.s=clamp(cav.s*f,40,2000);const p2=caProj(r.width,r.height).p(lon,lat);cav.cx+=(p2[0]-mx)/(cav.s*Math.cos(cav.cy*D2R));cav.cy-=(p2[1]-my)/cav.s}
+
+/* ---------- live mode ---------- */
+function banner(msg){const b=$('banner');b.textContent=msg;b.classList.toggle('on',!!msg)}
+async function loadLive(){
+  banner('Loading live GFS pressure and Open-Meteo marine data…');
+  try{
+    const la=[],lo=[];for(let lat=15;lat<=60;lat+=5)for(let lon=-180;lon<=-105;lon+=5){la.push(lat);lo.push(lon)}
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),12000);
+    const r=await fetch(`https://api.open-meteo.com/v1/gfs?latitude=${la}&longitude=${lo}&hourly=pressure_msl,wind_speed_250hPa,wind_direction_250hPa&wind_speed_unit=ms&forecast_days=1&timezone=GMT`,{signal:ctl.signal});
+    const js=await r.json();const arr=Array.isArray(js)?js:[js];const now=new Date();
+    const idx=a=>{const t=a.hourly.time;let bi=0,bd=1e15;t.forEach((s,i)=>{const d=Math.abs(new Date(s+'Z')-now);if(d<bd){bd=d;bi=i}});return bi};
+    liveP=arr.map(a=>a.hourly.pressure_msl[idx(a)]??1013);liveJet=arr.map((a,i)=>({lat:la[i],lon:lo[i],s:a.hourly.wind_speed_250hPa[idx(a)]||0,d:a.hourly.wind_direction_250hPa[idx(a)]||0}));
+    const pts=BREAKS.map(b=>dest(b.sea[0],b.sea[1],b.face,6));
+    const mr=await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${pts.map(p=>p[0].toFixed(3))}&longitude=${pts.map(p=>p[1].toFixed(3))}&current=swell_wave_height,swell_wave_period,swell_wave_direction,secondary_swell_wave_height,secondary_swell_wave_period,secondary_swell_wave_direction&hourly=sea_level_height_msl&forecast_days=2&timezone=America%2FLos_Angeles`);
+    const mj=await mr.json();const ma=Array.isArray(mj)?mj:[mj];
+    const wr=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${BREAKS.map(b=>b.lat)}&longitude=${BREAKS.map(b=>b.lon)}&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms`);
+    const wj=await wr.json();const wa=Array.isArray(wj)?wj:[wj];
+    const live={sw:{},sea:{},wind:{}};
+    BREAKS.forEach((b,i)=>{const c=ma[i]?.current||{};const tr=[];
+      if(c.swell_wave_height)tr.push({H:c.swell_wave_height,T:c.swell_wave_period||12,dir:c.swell_wave_direction||270,src:'Open-Meteo marine model, primary swell'});
+      if(c.secondary_swell_wave_height)tr.push({H:c.secondary_swell_wave_height,T:c.secondary_swell_wave_period||10,dir:c.secondary_swell_wave_direction||200,src:'Open-Meteo marine model, secondary swell'});
+      if(tr.length)live.sw[b.id]=tr;const sl=ma[i]?.hourly?.sea_level_height_msl;if(sl)live.sea[b.id]=sl.slice(0,48);
+      const w=wa[i]?.current;if(w)live.wind[b.id]={s:w.wind_speed_10m,d:w.wind_direction_10m}});
+    st.live=live;banner('');recompute();
+  }catch(e){banner('Live data is blocked inside Claude, so you are seeing the simulation. Open this page as a file in your own browser to pull live GFS pressure, jet winds, swell and sea level from Open-Meteo.');st.mode='sim';setMode('sim',true)}
+}
+function setMode(m,quiet){st.mode=m;$('mSim').setAttribute('aria-pressed',m==='sim');$('mLive').setAttribute('aria-pressed',m==='live');$('pacCtl').hidden=m==='live'||st.tab!=='pac';if(!quiet&&m==='live')loadLive();else recompute();syncCtl()}
+$('mSim').onclick=()=>{banner('');setMode('sim')};$('mLive').onclick=()=>setMode('live');
+
+/* ---------- Google layers (outside Claude only) ---------- */
+let gmap=null,gsv=null,gLines=[];
+function loadGoogle(key){return new Promise((res,rej)=>{if(window.google?.maps)return res();window.__gmcb=()=>res();const s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&callback=__gmcb&v=weekly';s.onerror=()=>rej();document.head.appendChild(s);setTimeout(()=>rej(),10000)})}
+async function gOn(){const k=$('gKey').value.trim();if(!k){gNote('Paste a Google Maps API key first.');return}
+  try{await loadGoogle(k);st.gOK=true;try{localStorage.setItem('swlabKey',k)}catch(e){}gNote('Google layers are on. Use the Satellite and Street View tabs.')}
+  catch(e){gNote('Google Maps could not load here. Inside Claude it is always blocked; outside, check the key and that the Maps JavaScript API is enabled.')}}
+function gNote(t){const n=$('gNote');n.textContent=t;n.hidden=!t}
+$('gGo').onclick=gOn;try{const k=localStorage.getItem('swlabKey');if(k)$('gKey').value=k}catch(e){}
+function gShow(v){const b=BREAKS.find(q=>q.id===st.bid);const pos={lat:b.lat,lng:b.lon};
+  if(v==='sat'){gmap=gmap||new google.maps.Map($('gmap'),{mapTypeId:'satellite',tilt:45,zoom:16,center:pos,heading:(b.face+180)%360,restriction:{latLngBounds:{north:42.2,south:32.3,west:-125,east:-116.8}},minZoom:12,streetViewControl:false});gmap.setCenter(pos);gUpdate()}
+  else{new google.maps.StreetViewService().getPanorama({location:pos,radius:400,source:google.maps.StreetViewSource.OUTDOOR},(d,s)=>{if(s!=='OK'){gNote('No Street View within 400 m of this break.');return}gsv=new google.maps.StreetViewPanorama($('gsv'),{pano:d.location.pano,pov:{heading:b.face,pitch:2}})})}}
+function gUpdate(){if(!gmap)return;gLines.forEach(l=>l.setMap(null));gLines=[];const b=BREAKS.find(q=>q.id===st.bid),m=model(b);if(!m.dom)return;
+  const T=m.dom.T,dir=m.dom.dir;for(let i=1;i<=10;i++){const L=Math.min(G*T*T/(2*Math.PI),40+i*30);const c=dest(b.sea[0],b.sea[1],dir,i*L/1000);const a=dest(c[0],c[1],dir+90,0.7),z=dest(c[0],c[1],dir-90,0.7);
+    gLines.push(new google.maps.Polyline({map:gmap,path:[{lat:a[0],lng:a[1]},{lat:z[0],lng:z[1]}],strokeColor:'#ffffff',strokeOpacity:clamp(1-i/12,0.2,0.9),strokeWeight:clamp(m.Hb*2,1.5,6)}))}}
+const setView=v=>{st.view=v;['Pool','Beach','Sat','Sv'].forEach(k=>$('v'+k).setAttribute('aria-pressed',('v'+k)===({pool:'vPool',beach:'vBeach',sat:'vSat',sv:'vSv'})[v]));
+  $('beachFig').hidden=v!=='beach';$('poolFig').hidden=v!=='pool';$('poolNote').hidden=v!=='pool';if(v==='pool')poolBuild();$('satFig').hidden=v!=='sat';$('svFig').hidden=v!=='sv';
+  if(v==='sat'||v==='sv'){if(st.gOK)gShow(v);else gNote('Satellite and Street View need Google layers, which only load outside Claude. See "Google satellite and Street View" at the bottom of the page.')}else gNote('')};
+$('vBeach').onclick=()=>setView('beach');$('vPool').onclick=()=>setView('pool');$('vSat').onclick=()=>setView('sat');$('vSv').onclick=()=>setView('sv');
+
+const WORLD=__WORLD__;
+/* ---------- 3D wave pool ---------- */
+const VEX=2.2,PNX=130,PNY=90;const Xof=(i,LX)=>LX*Math.pow(i/(PNX-1),1.7);
+let P3=null;
+function hasT(){return typeof THREE!=='undefined'}
+function poolInit(){
+  if(P3||!hasT())return;
+  const el=$('pool');const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));el.appendChild(r.domElement);
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0xa9d3e6);sc.fog=new THREE.Fog(0xa9d3e6,500,1500);
+  const cam=new THREE.PerspectiveCamera(55,1,0.5,4000);
+  sc.add(new THREE.HemisphereLight(0xeaf6ff,0x8a7a5a,0.95));const sun=new THREE.DirectionalLight(0xfff2d8,0.75);sun.position.set(-250,300,-500);sc.add(sun);
+  const mk=(n)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3));
+    const idx=[];for(let j=0;j<PNY-1;j++)for(let i=0;i<PNX-1;i++){const a=j*PNX+i,b=a+1,c=a+PNX,d=c+1;idx.push(a,c,b,b,c,d)}g.setIndex(idx);return g};
+  const wg=mk(PNX*PNY),bg=mk(PNX*PNY);
+  const water=new THREE.Mesh(wg,new THREE.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:0.86,shininess:90,specular:0x99bbcc,side:THREE.DoubleSide}));
+  const bed=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({vertexColors:true}));sc.add(bed);sc.add(water);
+  const far=new THREE.Mesh(new THREE.PlaneGeometry(6000,4000),new THREE.MeshPhongMaterial({color:0x1d6f8f,shininess:60}));far.rotation.x=-Math.PI/2;far.position.set(0,-0.6,-2700);sc.add(far);
+  const gnd=new THREE.Mesh(new THREE.PlaneGeometry(6000,1200),new THREE.MeshLambertMaterial({color:0xcdb98a}));gnd.rotation.x=-Math.PI/2;gnd.position.set(0,1.5,590);sc.add(gnd);
+  // 1.75 m surfer marker for scale
+  const sm=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,1.75*VEX,8),new THREE.MeshLambertMaterial({color:0x10202a}));sc.add(sm);
+  let ctl=null;if(THREE.OrbitControls){ctl=new THREE.OrbitControls(cam,r.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495}
+  P3={r,sc,cam,wg,bg,water,bed,ctl,sm,key:'',f:null};
+  const rs=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()});rs.observe(el);
+  document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{P3.cam_=b.dataset.cam;setCam(b.dataset.cam)});
+}
+function setCam(k){if(!P3)return;const f=P3.f,c=P3.cam,LX=f?f.LX:700;const bz=f?-f.xBreak:-150;
+  const yp=f?f.yPeak:0,sd=f?f.side:1,sx=f?f.shoreAt:0;
+  if(k==='beach'){c.position.set(yp-sd*50,3*VEX,-sx+18);P3.tgt=[yp+sd*25,1,bz-60]}
+  else if(k==='lineup'){c.position.set(yp+sd*80,6,bz-45);P3.tgt=[yp,1.5,bz+5]}
+  else{c.position.set(0,LX*0.95,-LX*0.15);P3.tgt=[0,0,-LX*0.45]}
+  if(P3.ctl){P3.ctl.target.set(...P3.tgt);P3.ctl.update()}else c.lookAt(...P3.tgt)}
+// local seafloor: x metres offshore, y metres alongshore (positive = right when looking out to sea)
+function bedDepth(b,X,Y,LY){
+  const side=b.dirn==='left'?1:-1; // headland sits up-swell of the peel
+  let sh=0;
+  if(b.prof==='point')sh=190*Math.exp(-(((Y-side*LY*0.32)/230)**2))+60*Math.exp(-(((Y-side*LY*0.1)/260)**2));
+  else if(b.prof==='beach'||b.prof==='canyon')sh=12*Math.sin(Y/110);
+  else if(b.prof==='jetty')sh=Y*side>0?-30:0;
+  const d=X-sh;let h=d>0?depth(b,d):-(-d)*0.06;
+  if(b.prof==='reef'&&d>0)h=Math.max(0.5,h-2.4*Math.exp(-(((X-sh-170)/70)**2+((Y+side*60)/170)**2)));
+  if((b.prof==='beach'||b.prof==='canyon')&&d>0)h=Math.max(0.4,h-0.9*Math.exp(-(((d-110)/28)**2))*(0.6+0.4*Math.cos(Y/95)));
+  if(b.prof==='canyon')h+=Math.max(0,45*Math.exp(-((Y/70)**2))*(1-Math.exp(-Math.max(0,X-260)/60)));
+  if(b.prof==='jetty'&&Math.abs(Y-side*40)<12&&X<260)h=-2;
+  return h}
+function kOf(w,h){if(h<=0.05)return w*w/G*20;const k0=w*w/G;return k0/Math.sqrt(Math.tanh(k0*h))}
+function poolBuild(){
+  if(st.view!=='pool')return;
+  if(!hasT()){$('poolLbl').textContent='The 3D engine did not load. Check your connection and reload.';return}
+  poolInit();const b=BREAKS.find(q=>q.id===st.bid),m=model(b);const dm=m.dom;
+  const T=dm&&dm.Hb>0?dm.T:10,H0=dm&&dm.Hb>0?Math.max(dm.H0,0.05):0.05,dir=dm?dm.dir:b.face;
+  const key=[b.id,T.toFixed(1),H0.toFixed(2),Math.round(dir),m.tide.toFixed(2),m.xi.toFixed(2)].join('|');if(P3.key===key)return;P3.key=key;
+  const LX=b.prof==='jetty'?260:b.prof==='bigreef'?1100:700,LY=b.prof==='bigreef'?1200:900;
+  const w=2*Math.PI/T,th0=clamp(adiff(dir,b.face),-70,70)*D2R,k0=w*w/G,kyc=k0*Math.sin(th0),cg0=G/(2*w);
+  const N=PNX*PNY,hA=new Float32Array(N),phA=new Float32Array(N),aA=new Float32Array(N),qA=new Float32Array(N),fA=new Float32Array(N),kxA=new Float32Array(N),kyA=new Float32Array(N);
+  const tideOff=m.tide-0.85;let xBreak=0,yPeak=0,best=-1;
+  const shoreA=new Float32Array(PNY);
+  for(let j=0;j<PNY;j++){const Y=(j/(PNY-1)-0.5)*LY;let ph=0,broken=false,onset=-1;
+    for(let i=PNX-1;i>=0;i--){const X=Xof(i,LX),id=j*PNX+i;const h=bedDepth(b,X,Y,LY)+tideOff;hA[id]=h;
+      const dx=i<PNX-1?Xof(i+1,LX)-X:0;const k=kOf(w,Math.max(h,0.05));const kx=Math.sqrt(Math.max(k*k-kyc*kyc,k*k*0.02));
+      if(i<PNX-1)ph+=kx*dx;phA[id]=ph-kyc*Y;kxA[id]=kx/k;kyA[id]=kyc/k;
+      if(h<=0.05){aA[id]=0;fA[id]=0;if(!shoreA[j])shoreA[j]=X;continue}
+      const kh=k*h,cg=(w/k)/2*(1+2*kh/Math.sinh(Math.min(2*kh,40)));const Ks=Math.sqrt(cg0/cg),Kr=Math.sqrt(Math.cos(th0)/Math.max(kx/k,0.2));
+      let H=H0*Ks*Kr;
+      if(!broken&&H>0.78*h){broken=true;onset=X;if(H>best){best=H;xBreak=X;yPeak=Y}}
+      if(broken){H=Math.min(H,0.55*h);fA[id]=1}
+      aA[id]=H/2;
+      const zone=broken?Math.exp(-(((X-onset)/(22+H0*8))**2)):0;qA[id]=zone}}
+  const jp=clamp(Math.round((yPeak/LY+0.5)*(PNY-1)),0,PNY-1);
+  P3.f={shoreAt:shoreA[jp],LX,LY,w,hA,phA,aA,qA,fA,kxA,kyA,xi:m.xi,xBreak,yPeak,side:b.dirn==='left'?-1:1,Hb:m.Hb};
+  // seafloor mesh
+  const bp=P3.bg.attributes.position.array,bc=P3.bg.attributes.color.array;
+  for(let j=0;j<PNY;j++)for(let i=0;i<PNX;i++){const id=j*PNX+i,X=Xof(i,LX),Y=(j/(PNY-1)-0.5)*LY,h=hA[id]-tideOff;
+    bp[id*3]=Y;bp[id*3+1]=-h*VEX+(tideOff<0?0:0);bp[id*3+2]=-X;
+    const reef=(b.prof==='reef'||b.prof==='bigreef'||b.prof==='point')&&h>0.3&&h<8;const dry=h<=0;
+    const c=dry?[0.86,0.78,0.58]:reef?[0.42,0.38,0.27]:[0.78,0.7,0.5];const dk=clamp(1-h/30,0.35,1);bc[id*3]=c[0]*dk;bc[id*3+1]=c[1]*dk;bc[id*3+2]=c[2]*dk}
+  P3.bg.attributes.position.needsUpdate=true;P3.bg.attributes.color.needsUpdate=true;P3.bg.computeVertexNormals();
+  P3.sm.position.set(yPeak+(b.dirn==='left'?-25:25),0.9*VEX,-xBreak+8);
+  const kind=m.xi<0.4?'spilling':m.xi<0.75?'plunging':m.xi<2?'barreling':'surging';
+  $('poolLbl').textContent=m.Hb<0.2?'Flat. Load a bigger swell or a buoy reading to see it break.':`${(m.Hb*M2F).toFixed(1)} ft ${kind} · ${Math.round(T)} s from ${Math.round(dir)}° ${cmp(dir)} · tide ${(m.tide*M2F).toFixed(1)} ft · first breaks ${Math.round(xBreak)} m out`;
+  setCam(P3.cam_||'beach')
+}
+function poolFrame(t){
+  if(!P3||!P3.f||$('poolFig').hidden)return;const f=P3.f,tt=RM?0:t/1000;
+  const p=P3.wg.attributes.position.array,c=P3.wg.attributes.color.array;
+  const lean=f.xi<0.4?0.25:f.xi<0.75?0.9:f.xi<2?1.5:0.15;
+  for(let j=0;j<PNY;j++)for(let i=0;i<PNX;i++){const id=j*PNX+i,X=Xof(i,f.LX),Y=(j/(PNY-1)-0.5)*f.LY;
+    const h=f.hA[id];const th=f.phA[id]-f.w*tt;const env=0.55+0.45*Math.max(0,Math.cos(th/7));
+    let A=f.aA[id]*env;const cs=Math.cos(th),sn=Math.sin(th);
+    // propagation unit vector (toward shore and alongshore)
+    const ux=-f.kxA[id],uy=-f.kyA[id];
+    let eta,dH;
+    if(f.fA[id]&&f.qA[id]<0.15){eta=A*(0.5*Math.max(0,cs)**6*2-0.25);dH=A*0.25*Math.max(0,cs)}
+    else{const q=f.qA[id];const nl=Math.min(1,2*A/Math.max(h,0.3));eta=A*(cs+0.3*nl*(Math.cos(2*th)))+q*A*0.5*Math.max(0,cs)**4;dH=-A*0.9*sn*(1+nl)+q*lean*A*3*Math.max(0,cs)**3}
+    const Xd=X+ux*dH,Yd=Y+uy*dH;
+    p[id*3]=Yd;p[id*3+1]=h>0.05?eta*VEX:-h*VEX-0.08;p[id*3+2]=-Xd;
+    // colour: deep blue to teal, foam where broken or lip
+    const depthC=clamp(h/12,0,1);const sh=clamp(0.7+0.45*cs*Math.min(1,A/0.35)-0.35*Math.max(0,-sn)*Math.min(1,A/0.35),0.35,1.25);let r=(0.04+0.12*(1-depthC))*sh,g=(0.3+0.3*(1-depthC))*sh,bl=(0.45+0.15*(1-depthC))*sh;
+    const crest=Math.max(0,cs);let foam=f.fA[id]?clamp(0.35+0.65*crest**2,0,1)*clamp(A/0.25,0.6,1):f.qA[id]*crest**2*1.2;
+    foam=clamp(foam+(A>0&&!f.fA[id]?crest**12*0.25:0),0,1);
+    c[id*3]=r+(1-r)*foam;c[id*3+1]=g+(1-g)*foam;c[id*3+2]=bl+(1-bl)*foam;
+    if(h<=0.05){c[id*3]=0.86;c[id*3+1]=0.78;c[id*3+2]=0.58}}
+  P3.wg.attributes.position.needsUpdate=true;P3.wg.attributes.color.needsUpdate=true;P3.wg.computeVertexNormals();
+  if(P3.ctl)P3.ctl.update();P3.r.render(P3.sc,P3.cam)}
+
+/* ---------- Coriolis globe ---------- */
+let GL=null;
+function globeInit(){
+  if(GL||!hasT())return;const el=$('globe');if(!el.clientWidth)return;
+  const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));el.appendChild(r.domElement);
+  const sc=new THREE.Scene();const cam=new THREE.PerspectiveCamera(40,1,0.1,100);cam.position.set(0,1.2,3.4);cam.lookAt(0,0.2,0);
+  // texture from world land
+  const cv=document.createElement('canvas');cv.width=2048;cv.height=1024;const x=cv.getContext('2d');
+  const og=x.createLinearGradient(0,0,0,1024);og.addColorStop(0,'#1d3f63');og.addColorStop(0.5,'#0f4f7e');og.addColorStop(1,'#1d3f63');x.fillStyle=og;x.fillRect(0,0,2048,1024);
+  for(let n=0;n<4000;n++){x.fillStyle=`rgba(255,255,255,${Math.random()*0.03})`;x.fillRect(Math.random()*2048,Math.random()*1024,40,2)}
+  for(const ring of WORLD){x.beginPath();ring.forEach((q,i)=>{const px=(q[0]+180)/360*2048,py=(90-q[1])/180*1024;i?x.lineTo(px,py):x.moveTo(px,py)});x.closePath();
+    const lat=ring[0][1];x.fillStyle=Math.abs(lat)>62?'#e8eef2':lat>-15&&lat<35?'#8f7a4f':'#4f6b3a';x.fill()}
+  for(const [y0,y1] of[[0,70],[1024,950]]){const ig=x.createLinearGradient(0,y0,0,y1);ig.addColorStop(0,'rgba(240,248,255,.9)');ig.addColorStop(1,'rgba(240,248,255,0)');x.fillStyle=ig;x.fillRect(0,Math.min(y0,y1),2048,70)}
+  const tex=new THREE.CanvasTexture(cv);
+  const earth=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshPhongMaterial({map:tex,shininess:25,specular:0x335577}));
+  const atm=new THREE.Mesh(new THREE.SphereGeometry(1.04,64,48),new THREE.MeshBasicMaterial({color:0x6fb7ff,transparent:true,opacity:0.12,side:THREE.BackSide}));
+  const grp=new THREE.Group();grp.add(earth);sc.add(grp);sc.add(atm);
+  sc.add(new THREE.AmbientLight(0x667788,0.6));const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(-4,2,3);sc.add(sun);
+  const st2=new THREE.BufferGeometry();const sp=[];for(let i=0;i<900;i++){const v=new THREE.Vector3().randomDirection?new THREE.Vector3().randomDirection():new THREE.Vector3(Math.random()-0.5,Math.random()-0.5,Math.random()-0.5).normalize();sp.push(v.x*40,v.y*40,v.z*40)}
+  st2.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));sc.add(new THREE.Points(st2,new THREE.PointsMaterial({color:0xffffff,size:0.08})));
+  const trails=new THREE.Group();earth.add(trails);
+  GL={r,sc,cam,earth,trails,grp,ang:0,runs:[],mode:'launch',last:0};
+  const rs=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()});rs.observe(el);
+  corStart('launch');
+}
+const ll2v=(lat,lon,rad)=>{const p=lat*D2R,l=lon*D2R;return new THREE.Vector3(rad*Math.cos(p)*Math.cos(l),rad*Math.sin(p),-rad*Math.cos(p)*Math.sin(l))};
+function corStart(mode){if(!GL)return;GL.mode=mode;while(GL.trails.children.length){const c=GL.trails.children.pop();c.geometry.dispose()}
+  const lat0=+$('corLat').value,lon0=-140;GL.runs=[];GL.lat0=lat0;GL.lon0=lon0;GL.t=0;
+  const f=2*7.292e-5*Math.sin(lat0*D2R);
+  if(mode==='launch'){for(const a of[0,60,120,180,240,300]){GL.runs.push({x:0,y:0,u:150*Math.sin(a*D2R),v:150*Math.cos(a*D2R),pts:[],f,pg:0,col:0xffd166,max:80})}}
+  else{for(let a=0;a<360;a+=30){const R=1400e3;GL.runs.push({x:R*Math.sin(a*D2R),y:R*Math.cos(a*D2R),u:0,v:0,pts:[],f,pg:1,col:0xff6b4a,max:600})}}
+  const lt=Math.abs(lat0)<3?'At the equator the effect vanishes, so the air goes nearly straight.':lat0>0?'Northern Hemisphere: paths bend to the right, and air circles a low counterclockwise.':'Southern Hemisphere: paths bend to the left, and air circles a low clockwise.';
+  $('corNote').textContent=lt+(mode==='launch'?' Yellow tracks start straight out in six directions, fast enough that the curve shows from space.':' Coral tracks start at rest 1,400 km from a low and are pulled toward it.');
+  for(const r of GL.runs){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3*600),3));g.setDrawRange(0,0);r.line=new THREE.Line(g,new THREE.LineBasicMaterial({color:r.col}));GL.trails.add(r.line)}
+  // centre marker
+  const m=new THREE.Mesh(new THREE.SphereGeometry(0.018,12,8),new THREE.MeshBasicMaterial({color:mode==='low'?0xff3b3b:0xffffff}));m.position.copy(ll2v(lat0,lon0,1.005));GL.trails.add(m);
+  // face camera to demo point
+  GL.target=(-90-lon0)*D2R;
+}
+function globeFrame(t){
+  if(!GL){globeInit();if(!GL)return}const sp=+$('corSp').value;
+  const dt=900,steps=RM?0:4;
+  for(let s=0;s<steps;s++)for(const r of GL.runs){if(r.pts.length>=r.max)continue;
+    const f=r.f*sp;let ax=f*r.v,ay=-f*r.u;
+    if(r.pg){const d=Math.hypot(r.x,r.y)+1;const pgf=Math.max(Math.abs(f),2e-5)*18;ax+=-pgf*r.x/d;ay+=-pgf*r.y/d;ax-=1.2e-5*r.u;ay-=1.2e-5*r.v;if(d<60e3)continue}
+    r.u+=ax*dt;r.v+=ay*dt;r.x+=r.u*dt;r.y+=r.v*dt;
+    const lat=GL.lat0+r.y/110600,lon=GL.lon0+r.x/(111320*Math.cos(GL.lat0*D2R));if(Math.abs(lat)>85)continue;
+    const v=ll2v(lat,lon,1.006);const a=r.line.geometry.attributes.position.array,n=r.pts.length;a[n*3]=v.x;a[n*3+1]=v.y;a[n*3+2]=v.z;r.pts.push(1);r.line.geometry.setDrawRange(0,n+1);r.line.geometry.attributes.position.needsUpdate=true}
+  if(!RM){const want=GL.target;GL.earth.rotation.y+=(want-GL.earth.rotation.y)*0.03}
+  GL.earth.rotation.x=GL.lat0*D2R*0.75;
+  GL.r.render(GL.sc,GL.cam)}
+$('corLat').addEventListener('input',e=>{setP('corLatv',Math.abs(+e.target.value)+'°'+(+e.target.value>=0?'N':'S'));if(GL)corStart(GL.mode)});setP('corLatv','45°N');
+$('corSp').addEventListener('input',e=>{setP('corSpv',e.target.value+'×');if(GL)corStart(GL.mode)});setP('corSpv','1×');
+$('corLaunch').onclick=()=>{globeInit();corStart('launch')};$('corLow').onclick=()=>{globeInit();corStart('low')};
+
+/* ---------- evaporation and pressure ---------- */
+const es=T=>6.112*Math.exp(17.67*T/(T+243.5));
+function evapCalc(){const S=+$('eS').value,A=+$('eA').value,R=+$('eR').value/100,W=+$('eW').value;
+  const qs=0.622*0.98*es(S)/1013,qa=0.622*R*es(A)/1013;const E=Math.max(0,1.2*1.2e-3*W*(qs-qa));
+  const LH=2.5e6*E,SH=1.2*1005*1.1e-3*W*(S-A),Q=LH+Math.max(SH,-200);const dP=-Q/50;const Td=(()=>{const g=Math.log(R*es(A)/6.112);return 243.5*g/(17.67-g)})();
+  return{S,A,R,W,E:E*86400,LH,SH,Q,dP,lcl:Math.max(0,125*(A-Td))}}
+function evapUI(){const e=evapCalc();setP('eSv',e.S+' °C');setP('eAv',e.A+' °C');setP('eRv',Math.round(e.R*100)+'%');setP('eWv',e.W+' m/s');
+  $('eOut').innerHTML=[['Evaporation',e.E.toFixed(1)+' mm/day'],['Latent heat to air',Math.round(e.LH)+' W/m²'],['Sensible heat',Math.round(e.SH)+' W/m²'],['Pressure change',(e.dP>0?'+':'')+e.dP.toFixed(0)+' hPa/day'],['Cloud base',Math.round(e.lcl)+' m']].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+  st.flux=$('eApply').checked?e.dP:null}
+['eS','eA','eR','eW'].forEach(id=>$(id).addEventListener('input',evapUI));$('eApply').onchange=evapUI;evapUI();
+let vap=[],cloudMass=0.3;
+function drawEvap(t){
+  const c=$('evap');const [x,W,H]=fit(c);const e=evapCalc();const sea=H*0.72;
+  const warm=clamp((e.S-5)/25,0,1);
+  const sky=x.createLinearGradient(0,0,0,sea);sky.addColorStop(0,`hsl(${210-warm*10},45%,${18+e.A*0.9}%)`);sky.addColorStop(1,`hsl(200,35%,${40+e.A}%)`);x.fillStyle=sky;x.fillRect(0,0,W,sea);
+  // sun glow
+  const sg=x.createRadialGradient(W*0.85,H*0.12,4,W*0.85,H*0.12,H*0.35);sg.addColorStop(0,'rgba(255,240,200,.9)');sg.addColorStop(1,'rgba(255,240,200,0)');x.fillStyle=sg;x.fillRect(0,0,W,sea);
+  // ocean
+  const oc=x.createLinearGradient(0,sea,0,H);oc.addColorStop(0,`hsl(${200-warm*20},60%,${30+warm*10}%)`);oc.addColorStop(1,`hsl(${210-warm*25},70%,${12+warm*6}%)`);x.fillStyle=oc;x.fillRect(0,sea,W,H-sea);
+  x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=1;for(let i=0;i<14;i++){const y=sea+4+i*i*0.9;x.beginPath();for(let xx=0;xx<=W;xx+=8)x.lineTo(xx,y+Math.sin(xx/30+t/700+i)*1.5*(1+e.W/10));x.stroke()}
+  // SST label
+  x.fillStyle='rgba(255,255,255,.85)';x.font='600 12px Archivo,sans-serif';x.textAlign='left';x.fillText('Sea '+e.S+' °C',10,H-12);x.fillText('Air '+e.A+' °C',10,sea-12);
+  // vapour
+  const rate=clamp(e.E/12,0,1.6);const base=sea-Math.min(e.lcl/1500,1)*sea*0.55-sea*0.12;
+  if(!RM)for(let n=0;n<rate*6;n++)vap.push({x:Math.random()*W,y:sea-2,vx:(Math.random()-0.5)*0.3+e.W*0.02,vy:-(0.4+Math.random()*0.6)*(0.6+warm),a:0});
+  if(vap.length>1500)vap.splice(0,vap.length-1500);for(const v of vap){v.x+=v.vx;v.y+=v.vy;v.a++;v.vx+=(W*0.5-v.x)*0.00004*Math.max(0,sea-v.y)/sea*8}
+  x.globalCompositeOperation='lighter';for(const v of vap){const al=0.045*Math.min(1,v.a/20);const rr=2+v.a*0.03;x.fillStyle=`rgba(220,235,255,${al})`;x.beginPath();x.arc(v.x,v.y,rr,0,7);x.fill()}x.globalCompositeOperation='source-over';
+  const before=vap.length;vap=vap.filter(v=>v.y>base&&v.x>-20&&v.x<W+20);cloudMass=clamp(cloudMass+(before-vap.length)*0.0025-0.004,0.05,1.6);
+  // cloud and latent heat
+  const cw=W*0.18+cloudMass*W*0.22,ch=20+cloudMass*Math.min(base-10,H*0.55);
+  const glow=clamp(e.LH/600,0,1);if(glow>0.05){const lg=x.createRadialGradient(W/2,base-ch*0.5,10,W/2,base-ch*0.5,cw);lg.addColorStop(0,`rgba(255,150,80,${0.35*glow})`);lg.addColorStop(1,'rgba(255,150,80,0)');x.fillStyle=lg;x.fillRect(0,0,W,sea)}
+  for(let i=0;i<26;i++){const a=i/26*Math.PI*2,rx=W/2+Math.cos(a*3+i)*cw*0.4*(0.4+(i%5)/6),ry=base-ch*0.5+Math.sin(a*2)*ch*0.35-(i%3)*ch*0.12;const rr=ch*0.25+((i*37)%20);
+    const cg=x.createRadialGradient(rx,ry-rr*0.3,2,rx,ry,rr);cg.addColorStop(0,'rgba(255,255,255,.95)');cg.addColorStop(0.7,'rgba(225,232,240,.8)');cg.addColorStop(1,'rgba(180,195,210,0)');x.fillStyle=cg;x.beginPath();x.arc(rx,ry,rr,0,7);x.fill()}
+  if(cloudMass>0.7&&!RM){x.strokeStyle='rgba(170,190,215,.45)';x.lineWidth=1;for(let i=0;i<40;i++){const rx=W/2-cw*0.35+((i*53+t/4)%(cw*0.7)),ry=base+((t/3+i*31)%(sea-base));x.beginPath();x.moveTo(rx,ry);x.lineTo(rx-2,ry+8);x.stroke()}}
+  // rising arrow and pressure gauge
+  x.fillStyle='rgba(255,255,255,.9)';x.font='700 13px Archivo,sans-serif';x.textAlign='center';x.fillText('cloud base '+Math.round(e.lcl)+' m',W/2,base+16);
+  const gx=W-70,gy=sea-70,P0=1000+e.dP*0.6;x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3;x.beginPath();x.arc(gx,gy,34,Math.PI*0.8,Math.PI*2.2);x.stroke();
+  const ang=Math.PI*0.8+clamp((P0-960)/80,0,1)*Math.PI*1.4;x.strokeStyle='#ff5b35';x.beginPath();x.moveTo(gx,gy);x.lineTo(gx+Math.cos(ang)*28,gy+Math.sin(ang)*28);x.stroke();
+  x.fillStyle='#fff';x.font='700 12px Archivo,sans-serif';x.fillText((e.dP>0?'+':'')+e.dP.toFixed(0)+' hPa/day',gx,gy+52);
+}
+
+/* ---------- loop ---------- */
+function frame(t){if(st.tab==='pac')drawPac(t);else drawCa(t);if(st.view==='beach')drawBeach(t);if(st.view==='pool')poolFrame(t);if(st.learn){if(st.lt==='rise')drawX(t);else if(st.lt==='cor')globeFrame(t);else drawEvap(t)}if(!RM)requestAnimationFrame(frame)}
+window.__swl={BREAKS,exposure};loadPreset('winter');setTab('pac');syncCtl();
+const ro=new ResizeObserver(()=>{renderBreak();if(RM)frame(0)});ro.observe(document.body);
+requestAnimationFrame(frame);
+if(RM){setInterval(()=>frame(performance.now()),500)}
+}
+</script>
+</body>
+</html>
