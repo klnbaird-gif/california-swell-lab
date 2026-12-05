@@ -248,6 +248,7 @@ footer li{margin:4px 0}
   <details>
     <summary>Google satellite and Street View</summary>
     <p>Google imagery and the live feeds can't load inside Claude, which blocks outside map tiles and data calls. Open this same page as a file in your browser, paste a Google Maps JavaScript API key below, in the Satellite or Street View tab, and those tabs switch on for each break. The key is saved only in your own browser, never in the page or the repo.</p>
+    <button class="btn pri" id="gOpen">Add my Google Maps key</button>
   </details>
   <details>
     <summary>How the model works, and what is guessed</summary>
@@ -768,7 +769,7 @@ function gUpdate(){if(!gmap)return;gLines.forEach(l=>l.setMap(null));gLines=[];c
 const setView=v=>{st.view=v;['Pool','Beach','Sat','Sv'].forEach(k=>$('v'+k).setAttribute('aria-pressed',('v'+k)===({pool:'vPool',beach:'vBeach',sat:'vSat',sv:'vSv'})[v]));
   $('beachFig').hidden=v!=='beach';$('poolFig').hidden=v!=='pool';$('poolNote').hidden=v!=='pool';if(v==='pool')poolBuild();$('satFig').hidden=v!=='sat'||!st.gOK;$('svFig').hidden=v!=='sv'||!st.gOK;
   if(v==='sat'||v==='sv'){if(st.gOK){$('gKeyBox').hidden=true;gShow(v)}else if(inClaude){$('gKeyBox').hidden=true;gNote('Google imagery is blocked inside Claude. Open https://klnbaird-gif.github.io/california-swell-lab/ in Safari, then add your Google Maps key here.')}else{$('gKeyBox').hidden=false;gNote('Satellite and Street View use Google Maps, which needs your own API key.')}}else{$('gKeyBox').hidden=true;gNote('')}};
-$('vBeach').onclick=()=>setView('beach');$('vPool').onclick=()=>setView('pool');$('vSat').onclick=()=>setView('sat');$('vSv').onclick=()=>setView('sv');
+$('vBeach').onclick=()=>setView('beach');$('gOpen').onclick=()=>{setView('sat');($('gKeyBox').hidden?$('gNote'):$('gKeyBox')).scrollIntoView({behavior:'smooth',block:'center'});if(!$('gKeyBox').hidden)$('gKey').focus()};$('vPool').onclick=()=>setView('pool');$('vSat').onclick=()=>setView('sat');$('vSv').onclick=()=>setView('sv');
 
 const WORLD=__WORLD__;
 /* ---------- 3D wave pool ---------- */
