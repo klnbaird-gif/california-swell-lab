@@ -41,3 +41,10 @@ One home for the project. Any chat or Claude Code session should start here.
 ## Workflow
 
 Edit in a branch, run `python3 build.py`, open a pull request, merge to `main`. GitHub Pages redeploys in about a minute. Then republish the same files to the Claude preview artifact so both stay identical.
+
+## Spot ratings (Weak / Poor / Fair / Good / Epic)
+
+Each spot has a best-window entry in `WIN` inside `src/template.html`: swell directions, minimum period and tide range (metres above MLLW). Size comes from each spot's `ideal` range, and the best wind is offshore, worked out from the way the spot faces (light wind under about 4 kt also counts as good).
+`rate()` scores size, swell angle, period, wind and tide from 0 to 1 each, then combines them into a 0–100 score and a label. Epic needs every factor near perfect.
+`forecast()` scores every hour for today and tomorrow (the Open-Meteo hourly forecast in Live mode, the current setup held steady in Simulate), and `bestTimes()` picks the best daylight block for each day.
+The window values are starting points from common local knowledge. Tune them as you surf each spot.
