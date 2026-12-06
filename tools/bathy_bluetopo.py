@@ -20,7 +20,7 @@ def tile(link):
     tp=p.tags['ModelTiepointTag'].value;sc=p.tags['ModelPixelScaleTag'].value
     cache[link]=(a,tp[3],tp[4],sc[0]);return cache[link]
 NX,NY,DX=126,141,8.0
-out={}
+out={};org={}
 for bid,lat,lon,face in BRK:
     # find the shoreline on the centre line, put it 150 m from the grid's landward edge
     line=[]
@@ -54,10 +54,11 @@ for bid,lat,lon,face in BRK:
     cl=z[NY//2]
     print(bid,len(links),'tiles  nan%%=%.0f'%(np.isnan(z).mean()*100),' centre:',' '.join('%.1f'%v for v in cl[::10]))
     out[bid]=z
+    org[bid]=[round(o[0],6),round(o[1],6),face]
 import base64
 enc={}
 for k,z in out.items():
     q=np.where(np.isnan(z),-32768,np.clip(np.round(z*10),-32000,32000)).astype('<i2')
     enc[k]=base64.b64encode(q.tobytes()).decode()
-json.dump({'nx':NX,'ny':NY,'dx':DX,'y0':-560,'g':enc,'src':'NOAA BlueTopo 4 m, NAVD88'},open('/tmp/swell/out/bathy.json','w'))
+json.dump({'o':org,'nx':NX,'ny':NY,'dx':DX,'y0':-560,'g':enc,'src':'NOAA BlueTopo 4 m, NAVD88'},open('/tmp/swell/out/bathy.json','w'))
 print('bytes',os.path.getsize('/tmp/swell/out/bathy.json'))
