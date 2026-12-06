@@ -69,7 +69,10 @@ select,.btn{font:600 15px Archivo,sans-serif;min-height:44px;border-radius:10px;
 .learn{display:none;grid-column:1/-1}.learn.on{display:block}
 .learnGrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
 #xsec{height:300px}
-.poolUi{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap}.btn.sm{min-height:36px;font-size:13px;padding:0 10px;background:rgba(255,255,255,.88);color:#0f2c3a;border-color:rgba(15,44,58,.2)}
+.poolUi{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap}.cfdBox{position:absolute;right:8px;top:8px;width:min(46%,300px);aspect-ratio:16/10;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.35);box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:zoom-in;transition:width .25s}
+.cfdBox.open span{display:none}.cfdBox.open{width:calc(100% - 16px);aspect-ratio:auto;height:calc(100% - 60px);cursor:zoom-out}
+.cfdBox canvas{width:100%;height:100%;display:block}.cfdBox span{position:absolute;left:8px;bottom:6px;font-size:11px;font-weight:700;color:#e8f1f5;text-shadow:0 1px 2px #000;pointer-events:none}
+.btn.sm{min-height:36px;font-size:13px;padding:0 10px;background:rgba(255,255,255,.88);color:#0f2c3a;border-color:rgba(15,44,58,.2)}
 .poolLbl{position:absolute;left:8px;bottom:8px;right:8px;font-size:12px;font-weight:600;color:#0f2c3a;text-shadow:0 1px 0 rgba(255,255,255,.7);pointer-events:none}
 .lt{display:none}.lt.on{display:grid}
 #globe{height:380px}#evap{height:380px}
@@ -158,15 +161,14 @@ footer li{margin:4px 0}
     <div class="kv" id="kv"></div>
     <table class="cdip" id="cdip"></table>
     <div class="tabs" role="group" aria-label="Break view">
-      <button id="vPool" aria-pressed="true">Wave 3D</button>
-      <button id="vShape" aria-pressed="false">Wave shape</button>
-      <button id="vBeach" aria-pressed="false">Beach sketch</button>
-      <button id="vSat" aria-pressed="false">Satellite</button>
+      <button id="vPool" aria-pressed="true">Beach view</button>
+      <button id="vW3d" aria-pressed="false">Wave 3D</button>
       <button id="vSv" aria-pressed="false">Street View</button>
     </div>
-    <div class="fig" id="poolFig" style="height:380px;background:#9cc9dc"><div class="gm" id="pool"></div><div class="poolUi"><button class="btn sm" data-cam="beach">From the sand</button><button class="btn sm" data-cam="lineup">Lineup</button><button class="btn sm" data-cam="air">Overhead</button><button class="btn sm" data-cam="close">Close-up</button><button class="btn sm" data-cam="curl">In the curl</button></div><div class="poolLbl" id="poolLbl"></div></div>
-    <p class="note" id="poolNote">Swell refracts over the seafloor (USGS CoNED 1 m topobathy at Rincon, NOAA BlueTopo survey depths for other Santa Barbara and Ventura breaks, typical profiles elsewhere), shoals, and breaks where height reaches 0.78 × depth. True scale. Close-up and In the curl follow the biggest breaking lip. Drag to orbit, pinch or scroll to zoom.</p>
-    <div class="fig" id="shapeFig" style="height:320px;background:var(--card)" hidden><canvas id="shapeC" aria-label="Side view of a set wave breaking over the seafloor" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div class="poolUi" style="left:auto;right:8px;top:auto;bottom:8px"><button class="btn sm" id="shEx">2× taller</button><button class="btn sm" id="shSlow">Slow-mo</button></div></div>
+    <div class="fig" id="poolFig" style="height:min(70vh,520px);min-height:380px;background:#9cc9dc"><div class="gm" id="pool"></div><div class="poolUi"><button class="btn sm" id="camBeach">Back to the beach</button></div><div class="cfdBox" id="cfdBox"><canvas id="cfd" aria-label="Side-on fluid simulation of the wave breaking over the real seafloor"></canvas><span>Cross-section · tap to enlarge</span></div><div class="poolLbl" id="poolLbl"></div></div>
+    <p class="note" id="poolNote">You're standing on the sand at true scale. The water in front of you comes from a fluid simulation of the swell shoaling and breaking over this break's real seafloor (inset), stretched along the beach with the timing that makes it peel. Land uses satellite imagery on the GitHub site. Drag to look around.</p>
+    <div class="fig" id="w3dFig" style="height:min(70vh,520px);min-height:380px;background:#9cc9dc" hidden><div class="gm" id="bv"></div><div class="poolUi"><button class="btn sm" data-cam="beach">From the sand</button><button class="btn sm" data-cam="lineup">Lineup</button><button class="btn sm" data-cam="air">Overhead</button><button class="btn sm" data-cam="close">Close-up</button><button class="btn sm" data-cam="curl">In the curl</button></div><div class="poolLbl" id="bvLbl"></div></div>
+    <p class="note" id="w3dNote" hidden>Swell refracts over the seafloor (USGS CoNED 1 m topobathy at Rincon, NOAA BlueTopo survey depths for other Santa Barbara and Ventura breaks, typical profiles elsewhere), shoals, and breaks where height reaches 0.78 × depth. True scale. Close-up and In the curl follow the biggest breaking lip. Drag to orbit, pinch or scroll to zoom.</p>
     <div class="fig" id="beachFig" style="height:250px" hidden><canvas id="beach" aria-label="Drawn view of the break from the beach"></canvas></div>
     <div class="fig" id="satFig" style="height:250px" hidden><div class="gm" id="gmap"></div></div>
     <div class="fig" id="svFig" style="height:250px" hidden><div class="gm" id="gsv"></div></div>
@@ -251,7 +253,7 @@ footer li{margin:4px 0}
 <footer>
   <details>
     <summary>Google satellite and Street View</summary>
-    <p>Google imagery and the live feeds can't load inside Claude, which blocks outside map tiles and data calls. Open this same page as a file in your browser, paste a Google Maps JavaScript API key below, in the Satellite or Street View tab, and those tabs switch on for each break. The key is saved only in your own browser, never in the page or the repo.</p>
+    <p>Google imagery and the live feeds can't load inside Claude, which blocks outside map tiles and data calls. Open this same page as a file in your browser, paste a Google Maps JavaScript API key below, in the Street View tab, and Street View switches on for each break. The key is saved only in your own browser, never in the page or the repo.</p>
     <button class="btn pri" id="gOpen">Add my Google Maps key</button>
   </details>
   <details>
@@ -832,47 +834,46 @@ function gShow(v){const b=BREAKS.find(q=>q.id===st.bid);const pos={lat:b.lat,lng
 function gUpdate(){if(!gmap)return;gLines.forEach(l=>l.setMap(null));gLines=[];const b=BREAKS.find(q=>q.id===st.bid),m=model(b);if(!m.dom)return;
   const T=m.dom.T,dir=m.dom.dir;for(let i=1;i<=10;i++){const L=Math.min(G*T*T/(2*Math.PI),40+i*30);const c=dest(b.sea[0],b.sea[1],dir,i*L/1000);const a=dest(c[0],c[1],dir+90,0.7),z=dest(c[0],c[1],dir-90,0.7);
     gLines.push(new google.maps.Polyline({map:gmap,path:[{lat:a[0],lng:a[1]},{lat:z[0],lng:z[1]}],strokeColor:'#ffffff',strokeOpacity:clamp(1-i/12,0.2,0.9),strokeWeight:clamp(m.Hb*2,1.5,6)}))}}
-const setView=v=>{st.view=v;['Pool','Shape','Beach','Sat','Sv'].forEach(k=>$('v'+k).setAttribute('aria-pressed',('v'+k)===({pool:'vPool',shape:'vShape',beach:'vBeach',sat:'vSat',sv:'vSv'})[v]));
-  $('beachFig').hidden=v!=='beach';$('poolFig').hidden=v!=='pool';$('poolNote').hidden=v!=='pool'&&v!=='shape';$('shapeFig').hidden=v!=='shape';if(v==='pool'||v==='shape')poolBuild();$('satFig').hidden=v!=='sat'||!st.gOK;$('svFig').hidden=v!=='sv'||!st.gOK;
+const setView=v=>{st.view=v;['Pool','W3d','Sv'].forEach(k=>$('v'+k).setAttribute('aria-pressed',('v'+k)===({pool:'vPool',w3d:'vW3d',sv:'vSv'})[v]));
+  $('beachFig').hidden=v!=='beach';$('poolFig').hidden=v!=='pool';$('poolNote').hidden=v!=='pool';$('w3dFig').hidden=v!=='w3d';$('w3dNote').hidden=v!=='w3d';if(v==='pool'||v==='w3d')poolBuild();$('satFig').hidden=v!=='sat'||!st.gOK;$('svFig').hidden=v!=='sv'||!st.gOK;
   if(v==='sat'||v==='sv'){if(st.gOK){$('gKeyBox').hidden=true;gShow(v)}else if(inClaude){$('gKeyBox').hidden=true;gNote('Google imagery is blocked inside Claude. Open https://klnbaird-gif.github.io/california-swell-lab/ in Safari, then add your Google Maps key here.')}else{$('gKeyBox').hidden=false;gNote('Satellite and Street View use Google Maps, which needs your own API key.')}}else{$('gKeyBox').hidden=true;gNote('')}};
+$('gOpen').onclick=()=>{setView('sv');($('gKeyBox').hidden?$('gNote'):$('gKeyBox')).scrollIntoView({behavior:'smooth',block:'center'});if(!$('gKeyBox').hidden)$('gKey').focus()};$('vPool').onclick=()=>setView('pool');$('vSv').onclick=()=>setView('sv');$('vW3d').onclick=()=>setView('w3d');
 const setFlow=k=>{st.flow=k;for(const [id,v] of[['flSwell','swell'],['flWind','wind'],['flOff','off']])$(id).setAttribute('aria-pressed',k===v)};$('flSwell').onclick=()=>setFlow('swell');$('flWind').onclick=()=>setFlow('wind');$('flOff').onclick=()=>setFlow('off');
-$('vBeach').onclick=()=>setView('beach');$('gOpen').onclick=()=>{setView('sat');($('gKeyBox').hidden?$('gNote'):$('gKeyBox')).scrollIntoView({behavior:'smooth',block:'center'});if(!$('gKeyBox').hidden)$('gKey').focus()};$('vPool').onclick=()=>setView('pool');$('vShape').onclick=()=>setView('shape');$('shEx').onclick=e=>{const on=e.target.classList.toggle('on');if(window.BreakView)BreakView.setExaggeration(on?2:1)};$('shSlow').onclick=e=>{const on=e.target.classList.toggle('on');if(window.BreakView)BreakView.setSlow(on)};$('vSat').onclick=()=>setView('sat');$('vSv').onclick=()=>setView('sv');
 
 const WORLD=__WORLD__;
-/* ---------- 3D wave pool ---------- */
-const VEX=2.2,PNX=130,PNY=90;const Xof=(i,LX)=>LX*Math.pow(i/(PNX-1),1.7);
+/* ---------- 3D beach view: real seafloor, satellite land, fluid-simulated breaking wave ---------- */
+const VEX=1,PNX=130,PNY=140;const XMIN=-60;const Xof=(i,LX)=>XMIN+(LX-XMIN)*Math.pow(i/(PNX-1),1.7);
 let P3=null;
 function hasT(){return typeof THREE!=='undefined'}
 function poolInit(){
   if(P3||!hasT())return;
   const el=$('pool');const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));el.appendChild(r.domElement);
-  const sc=new THREE.Scene();sc.background=new THREE.Color(0xa9d3e6);sc.fog=new THREE.Fog(0xa9d3e6,500,1500);
-  const cam=new THREE.PerspectiveCamera(55,1,0.5,4000);
-  sc.add(new THREE.HemisphereLight(0xeaf6ff,0x8a7a5a,0.95));const sun=new THREE.DirectionalLight(0xfff2d8,0.75);sun.position.set(-250,300,-500);sc.add(sun);
-  const mk=(n)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  const sc=new THREE.Scene();const sky=document.createElement('canvas');sky.width=2;sky.height=256;{const g=sky.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#5b9fd1');gr.addColorStop(0.6,'#bfe0f0');gr.addColorStop(1,'#e9f3f6');g.fillStyle=gr;g.fillRect(0,0,2,256)}
+  sc.background=new THREE.CanvasTexture(sky);sc.fog=new THREE.Fog(0xcfe6f0,700,2600);
+  const cam=new THREE.PerspectiveCamera(50,1,0.2,6000);
+  sc.add(new THREE.HemisphereLight(0xeaf6ff,0x8a7a5a,0.85));const sun=new THREE.DirectionalLight(0xfff2d8,0.8);sun.position.set(-300,400,-700);sc.add(sun);
+  const mk=(n,uv)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3));if(uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));
     const idx=[];for(let j=0;j<PNY-1;j++)for(let i=0;i<PNX-1;i++){const a=j*PNX+i,b=a+1,c=a+PNX,d=c+1;idx.push(a,c,b,b,c,d)}g.setIndex(idx);return g};
-  const wg=mk(PNX*PNY),bg=mk(PNX*PNY);
-  const water=new THREE.Mesh(wg,new THREE.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:0.86,shininess:90,specular:0x99bbcc,side:THREE.DoubleSide}));
-  const bed=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({vertexColors:true}));sc.add(bed);sc.add(water);
-  const far=new THREE.Mesh(new THREE.PlaneGeometry(6000,4000),new THREE.MeshPhongMaterial({color:0x1d6f8f,shininess:60}));far.rotation.x=-Math.PI/2;far.position.set(0,-0.6,-2700);sc.add(far);
-  const gnd=new THREE.Mesh(new THREE.PlaneGeometry(6000,1200),new THREE.MeshLambertMaterial({color:0xcdb98a}));gnd.rotation.x=-Math.PI/2;gnd.position.set(0,1.5,590);sc.add(gnd);
-  // 1.75 m surfer marker for scale
-  const sm=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,1.75*VEX,8),new THREE.MeshLambertMaterial({color:0x10202a}));sc.add(sm);
-  let ctl=null;if(THREE.OrbitControls){ctl=new THREE.OrbitControls(cam,r.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495}
-  P3={r,sc,cam,wg,bg,water,bed,ctl,sm,key:'',f:null};
-  const rs=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()});rs.observe(el);
-  document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{P3.cam_=b.dataset.cam;setCam(b.dataset.cam)});
+  const wg=mk(PNX*PNY),bg=mk(PNX*PNY,true);
+  const water=new THREE.Mesh(wg,new THREE.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:0.9,shininess:110,specular:0xaaccdd,side:THREE.DoubleSide}));
+  const bedMat=new THREE.MeshLambertMaterial({vertexColors:true});const bed=new THREE.Mesh(bg,bedMat);sc.add(bed);sc.add(water);
+  const far=new THREE.Mesh(new THREE.PlaneGeometry(9000,5000),new THREE.MeshPhongMaterial({color:0x1d6f8f,shininess:80}));far.rotation.x=-Math.PI/2;far.position.set(0,-0.3,-3300);sc.add(far);
+  const sm=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,1.75,8),new THREE.MeshLambertMaterial({color:0x10202a}));sc.add(sm);
+  let ctl=null;if(THREE.OrbitControls){ctl=new THREE.OrbitControls(cam,r.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.499}
+  P3={r,sc,cam,wg,bg,water,bed,bedMat,ctl,sm,key:'',f:null};
+  const rs=new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;r.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?30:38;cam.updateProjectionMatrix()});rs.observe(el);
+  $('camBeach').onclick=()=>setCam();
+  $('cfd').onclick=()=>$('cfdBox').classList.toggle('open');
 }
-function setCam(k){if(!P3)return;const f=P3.f,c=P3.cam,LX=f?f.LX:700;const bz=f?-f.xBreak:-150;
-  const yp=f?f.yPeak:0,sd=f?f.side:1,sx=f?f.shoreAt:0;
-  if(k==='beach'){const cy=clamp(yp-sd*50,-(f?f.LY:900)/2+20,(f?f.LY:900)/2-20),b=BREAKS.find(q=>q.id===st.bid);let cx=Math.max(0,sx-10);const gnd=f?-(bedDepth(b,cx,cy,f.LY)+(f.tideOff||0)):0;c.position.set(cy,Math.max(3*VEX,gnd*VEX+4),-cx);P3.tgt=[yp+sd*25,1,bz-60]}
-  else if(k==='lineup'){c.position.set(yp+sd*80,6,bz-45);P3.tgt=[yp,1.5,bz+5]}
-  else{c.position.set(0,LX*0.95,-LX*0.15);P3.tgt=[0,0,-LX*0.45]}
-  if(P3.ctl){P3.ctl.target.set(...P3.tgt);P3.ctl.update()}else c.lookAt(...P3.tgt)}
-// local seafloor: x metres offshore, y metres alongshore (positive = right when looking out to sea)
+function setCam(){if(!P3||!P3.f)return;const f=P3.f,c=P3.cam,b=BREAKS.find(q=>q.id===st.bid);
+  // eye height of a lifeguard tower on the sand (6 m) so the surf zone is readable, looking at where the wave first breaks
+  const sd=f.side,cy=clamp(f.yPeak-sd*70,-f.LY/2+30,f.LY/2-30);const cx=f.shoreAt-2;const gnd=-(bedDepth(b,cx,cy,f.LY)+f.tideOff);
+  c.position.set(cy,Math.max(gnd,0.5)+6,-cx);const tgt=[f.yPeak+sd*10,0,-f.xBreak];
+  if(P3.ctl){P3.ctl.target.set(...tgt);P3.ctl.update()}else c.lookAt(...tgt)}
+// local seafloor: X metres offshore, Y metres alongshore (positive = right when looking out to sea)
 function bedDepth(b,X,Y,LY){
   if(b.grid){const e=gElev(b,X+80,Y);return isNaN(e)?(X<50?-3:15):0.85-e}
-  const side=b.dirn==='left'?1:-1; // headland sits up-swell of the peel
+  const side=b.dirn==='left'?1:-1;
   let sh=0;
   if(b.prof==='point')sh=190*Math.exp(-(((Y-side*LY*0.32)/230)**2))+60*Math.exp(-(((Y-side*LY*0.1)/260)**2));
   else if(b.prof==='beach'||b.prof==='canyon')sh=12*Math.sin(Y/110);
@@ -884,9 +885,32 @@ function bedDepth(b,X,Y,LY){
   if(b.prof==='jetty'&&Math.abs(Y-side*40)<12&&X<260)h=-2;
   return h}
 function kOf(w,h){if(h<=0.05)return w*w/G*20;const k0=w*w/G;return k0/Math.sqrt(Math.tanh(k0*h))}
+// satellite imagery for the land (Esri World Imagery tiles); underwater parts are painted as seafloor
+const IMG={};
+function lonlat2px(lat,lon,z){const n=256*2**z;return[(lon+180)/360*n,(1-Math.log(Math.tan(lat*D2R)+1/Math.cos(lat*D2R))/Math.PI)/2*n]}
+function localLL(b,X,Y){const o=BATHY.o&&BATHY.o[b.id];if(!o)return null;const a=dest(o[0],o[1],o[2],X+80);return dest(a[0],a[1],(o[2]+90)%360,Y)}
+async function poolImagery(b,f){
+  if(!BATHY.o||!BATHY.o[b.id]||inClaude)return;
+  if(IMG[b.id]===undefined){IMG[b.id]=null;
+    try{const z=17,c=[[XMIN,-f.LY/2],[XMIN,f.LY/2],[f.LX,-f.LY/2],[f.LX,f.LY/2]].map(([X,Y])=>{const ll=localLL(b,X,Y);return lonlat2px(ll[0],ll[1],z)});
+      const x0=Math.floor(Math.min(...c.map(q=>q[0]))/256),x1=Math.floor(Math.max(...c.map(q=>q[0]))/256),y0=Math.floor(Math.min(...c.map(q=>q[1]))/256),y1=Math.floor(Math.max(...c.map(q=>q[1]))/256);
+      if((x1-x0+1)*(y1-y0+1)>36)throw 0;
+      const cv=document.createElement('canvas');cv.width=(x1-x0+1)*256;cv.height=(y1-y0+1)*256;const g=cv.getContext('2d');
+      await Promise.all([...Array((x1-x0+1)*(y1-y0+1)).keys()].map(k=>new Promise((res,rej)=>{const tx=x0+k%(x1-x0+1),ty=y0+Math.floor(k/(x1-x0+1));const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{g.drawImage(im,(tx-x0)*256,(ty-y0)*256);res()};im.onerror=rej;im.src=`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`})));
+      const src=g.getImageData(0,0,cv.width,cv.height).data;
+      const S=512,out=document.createElement('canvas');out.width=S;out.height=S;const og=out.getContext('2d'),od=og.createImageData(S,S);
+      for(let v=0;v<S;v++)for(let u=0;u<S;u++){const X=XMIN+(f.LX-XMIN)*(v/(S-1)),Y=-f.LY/2+f.LY*(u/(S-1));const ll=localLL(b,X,Y);const [px,py]=lonlat2px(ll[0],ll[1],z);const sx=Math.floor(px-x0*256),sy=Math.floor(py-y0*256);const o=(v*S+u)*4,si=(clamp(sy,0,cv.height-1)*cv.width+clamp(sx,0,cv.width-1))*4;
+        od.data[o]=src[si];od.data[o+1]=src[si+1];od.data[o+2]=src[si+2];od.data[o+3]=255}
+      og.putImageData(od,0,0);IMG[b.id]=out}catch(e){IMG[b.id]=false}}
+  if(IMG[b.id]&&P3){const t=new THREE.CanvasTexture(IMG[b.id]);P3.bedMat.map=t;P3.bedMat.needsUpdate=true;P3.imgOn=true;poolBedColors()}}
+function poolBedColors(){const f=P3.f,b=BREAKS.find(q=>q.id===st.bid);const bc=P3.bg.attributes.color.array,uv=P3.bg.attributes.uv.array;
+  for(let j=0;j<PNY;j++)for(let i=0;i<PNX;i++){const id=j*PNX+i,h=f.hA[id]-f.tideOff;uv[id*2]=j/(PNY-1);uv[id*2+1]=1-(Xof(i,f.LX)-XMIN)/(f.LX-XMIN);
+    let c;if(P3.bedMat.map){c=h<=-0.2?[1,1,1]:[0.85*clamp(1-h/25,0.4,1),0.78*clamp(1-h/25,0.4,1),0.62*clamp(1-h/25,0.4,1)];if(h>-0.2&&h<=0.3)c=[0.95,0.92,0.85]}
+    else{const reef=(b.prof==='reef'||b.prof==='point')&&h>0.3&&h<8;const dry=h<=0;c=dry?[0.86,0.78,0.58]:reef?[0.42,0.38,0.27]:[0.78,0.7,0.5];const dk=clamp(1-h/30,0.35,1);c=c.map(v=>v*dk)}
+    bc[id*3]=c[0];bc[id*3+1]=c[1];bc[id*3+2]=c[2]}
+  P3.bg.attributes.color.needsUpdate=true;P3.bg.attributes.uv.needsUpdate=true}
 function poolBuild(){
-  if(st.view!=='pool'&&st.view!=='shape')return;
-  if(window.BreakView&&BreakView.ok()){const b=BREAKS.find(q=>q.id===st.bid);BreakView.build($('pool'),b,model(b),{bedDepth,lbl:$('poolLbl')});return}
+  if(st.view==='w3d'){if(window.BreakView&&BreakView.ok()){const b=BREAKS.find(q=>q.id===st.bid);BreakView.build($('bv'),b,model(b),{bedDepth,lbl:$('bvLbl')})}else $('bvLbl').textContent='The detailed wave engine did not load. Check your connection and reload.';return}
   if(st.view!=='pool')return;
   if(!hasT()){$('poolLbl').textContent='The 3D engine did not load. Check your connection and reload.';return}
   poolInit();const b=BREAKS.find(q=>q.id===st.bid),m=model(b);const dm=m.dom;
@@ -894,57 +918,175 @@ function poolBuild(){
   const key=[b.id,T.toFixed(1),H0.toFixed(2),Math.round(dir),m.tide.toFixed(2),m.xi.toFixed(2)].join('|');if(P3.key===key)return;P3.key=key;
   const LX=b.grid?820:b.prof==='jetty'?260:b.prof==='bigreef'?1100:700,LY=b.grid?1100:b.prof==='bigreef'?1200:900;
   const w=2*Math.PI/T,th0=clamp(adiff(dir,b.face),-55,55)*D2R,k0=w*w/G,kyc=k0*Math.sin(th0),cg0=G/(2*w);
-  const N=PNX*PNY,hA=new Float32Array(N),phA=new Float32Array(N),aA=new Float32Array(N),qA=new Float32Array(N),fA=new Float32Array(N),kxA=new Float32Array(N),kyA=new Float32Array(N);
-  const tideOff=m.tide-0.85;let xBreak=0,yPeak=0,best=-1;
-  const shoreA=new Float32Array(PNY);
-  for(let j=0;j<PNY;j++){const Y=(j/(PNY-1)-0.5)*LY;let ph=0,broken=false,onset=-1;
+  const N=PNX*PNY,hA=new Float32Array(N),phA=new Float32Array(N),aA=new Float32Array(N),fA=new Float32Array(N),kxA=new Float32Array(N),kyA=new Float32Array(N);
+  const tideOff=m.tide-0.85;let xBreak=0,yPeak=0,best=-1;const shoreA=new Float32Array(PNY).fill(NaN);
+  for(let j=0;j<PNY;j++){const Y=(j/(PNY-1)-0.5)*LY;let ph=0,broken=false;
     for(let i=PNX-1;i>=0;i--){const X=Xof(i,LX),id=j*PNX+i;const h=bedDepth(b,X,Y,LY)+tideOff;hA[id]=h;
       const dx=i<PNX-1?Xof(i+1,LX)-X:0;const k=kOf(w,Math.max(h,0.05));const kx=Math.sqrt(Math.max(k*k-kyc*kyc,k*k*0.02));
       if(i<PNX-1)ph+=kx*dx;phA[id]=ph-kyc*Y;kxA[id]=kx/k;kyA[id]=kyc/k;
-      if(h<=0.05){aA[id]=0;fA[id]=0;if(!shoreA[j])shoreA[j]=X;continue}
+      if(h<=0.05){aA[id]=0;if(isNaN(shoreA[j]))shoreA[j]=X;continue}
       const kh=k*h,cg=(w/k)/2*(1+2*kh/Math.sinh(Math.min(2*kh,40)));const Ks=Math.sqrt(cg0/cg),Kr=Math.sqrt(Math.cos(th0)/Math.max(kx/k,0.2));
-      let H=H0*Ks*Kr;
-      if(!broken&&H>0.78*h){broken=true;onset=X;if(H>best){best=H;xBreak=X;yPeak=Y}}
-      if(broken){H=Math.min(H,0.55*h);fA[id]=1}
-      aA[id]=H/2;
-      const zone=broken?Math.exp(-(((X-onset)/(22+H0*8))**2)):0;qA[id]=zone}}
+      let H=H0*Ks*Kr;if(!broken&&H>0.78*h){broken=true;if(Math.abs(Y)<LY*0.2&&H>best){best=H;xBreak=X;yPeak=Y}}
+      if(broken){H=Math.min(H,0.55*h);fA[id]=1}aA[id]=H/2}}
   const jp=clamp(Math.round((yPeak/LY+0.5)*(PNY-1)),0,PNY-1);
-  P3.f={tideOff,shoreAt:shoreA[jp],LX,LY,w,hA,phA,aA,qA,fA,kxA,kyA,xi:m.xi,xBreak,yPeak,side:b.dirn==='left'?-1:1,Hb:m.Hb};
+  P3.f={tideOff,shoreAt:isNaN(shoreA[jp])?0:shoreA[jp],LX,LY,w,T,hA,phA,aA,fA,kxA,kyA,xi:m.xi,xBreak,yPeak,jp,side:b.dirn==='left'?-1:1,Hb:m.Hb};
   // seafloor mesh
-  const bp=P3.bg.attributes.position.array,bc=P3.bg.attributes.color.array;
-  for(let j=0;j<PNY;j++)for(let i=0;i<PNX;i++){const id=j*PNX+i,X=Xof(i,LX),Y=(j/(PNY-1)-0.5)*LY,h=hA[id]-tideOff;
-    bp[id*3]=Y;bp[id*3+1]=-h*VEX+(tideOff<0?0:0);bp[id*3+2]=-X;
-    const reef=(b.prof==='reef'||b.prof==='bigreef'||b.prof==='point')&&h>0.3&&h<8;const dry=h<=0;
-    const c=dry?[0.86,0.78,0.58]:reef?[0.42,0.38,0.27]:[0.78,0.7,0.5];const dk=clamp(1-h/30,0.35,1);bc[id*3]=c[0]*dk;bc[id*3+1]=c[1]*dk;bc[id*3+2]=c[2]*dk}
-  P3.bg.attributes.position.needsUpdate=true;P3.bg.attributes.color.needsUpdate=true;P3.bg.computeVertexNormals();
-  P3.sm.position.set(yPeak+(b.dirn==='left'?-25:25),0.9*VEX,-xBreak+8);
+  const bp=P3.bg.attributes.position.array;
+  for(let j=0;j<PNY;j++)for(let i=0;i<PNX;i++){const id=j*PNX+i,X=Xof(i,LX),Y=(j/(PNY-1)-0.5)*LY,h=hA[id]-tideOff;bp[id*3]=Y;bp[id*3+1]=-h*VEX;bp[id*3+2]=-X}
+  P3.bg.attributes.position.needsUpdate=true;P3.bg.computeVertexNormals();
+  P3.bedMat.map=null;P3.bedMat.needsUpdate=true;poolBedColors();poolImagery(b,P3.f);
+  P3.sm.position.set(yPeak+(b.dirn==='left'?-25:25),0.875,-xBreak+8);
+  // couple the 3D water to the 2D fluid simulation: match each point to the simulated profile by depth,
+  // and delay it by the swell's travel time along the beach so the break peels
+  cfdSetup();poolCouple();
   const kind=m.xi<0.4?'spilling':m.xi<0.75?'plunging':m.xi<2?'barreling':'surging';
-  $('poolLbl').textContent=m.Hb<0.2?'Flat. Load a bigger swell or a buoy reading to see it break.':`${(m.Hb*M2F).toFixed(1)} ft ${kind} · ${Math.round(T)} s from ${Math.round(dir)}° ${cmp(dir)} · tide ${(m.tide*M2F).toFixed(1)} ft · first breaks ${Math.round(xBreak)} m out`;
-  setCam(P3.cam_||'beach')
+  $('poolLbl').textContent=m.Hb<0.2?'Flat. Load a bigger swell or a buoy reading to see it break.':`${(m.Hb*M2F).toFixed(1)} ft ${kind} · ${Math.round(T)} s from ${Math.round(dir)}° ${cmp(dir)} · tide ${(m.tide*M2F).toFixed(1)} ft · first breaks ${Math.max(0,Math.round(xBreak-P3.f.shoreAt))} m out`;
+  setCam()
 }
+function poolCouple(){const f=P3.f,C=CF;if(!C.n)return;const N=PNX*PNY;f.tk=new Float32Array(N);f.lag=new Float32Array(N);f.amp=new Float32Array(N);
+  // tank depth -> tank x (first crossing walking from the flat section toward shore)
+  const dTab=[];for(let x=C.flat;x<C.TL;x+=C.r*0.5)dTab.push([x,-cfdBed(x)]);
+  const tankAt=h=>{for(const [x,d] of dTab)if(d<=h)return x;return C.TL};
+  // reference column (where the wave first breaks): depth -> phase and amplitude
+  const jr=f.jp,ref=[];for(let i=PNX-1;i>=0;i--){const id=jr*PNX+i;if(f.hA[id]>0.05)ref.push([f.hA[id],f.phA[id],f.aA[id],Xof(i,f.LX)])}
+  const refAt=h=>{let bst=ref[0];for(const q of ref){if(q[0]<h)break;bst=q}return bst||[h,0,0.1,0]};
+  for(let j=0;j<PNY;j++){let xd0=null;for(let i=PNX-1;i>=0;i--){const id=j*PNX+i;if(f.hA[id]<C.d0){xd0=Xof(i,f.LX);break}}
+    for(let i=0;i<PNX;i++){const id=j*PNX+i,h=f.hA[id];if(h<=0.05){f.tk[id]=-1;continue}
+      const X=Xof(i,f.LX);const rf=refAt(Math.min(h,C.d0));
+      f.tk[id]=h>=C.d0?C.flat-(X-(xd0??X)):tankAt(h);
+      f.lag[id]=((f.phA[id]-rf[1])/f.w)%f.T;f.amp[id]=clamp(f.aA[id]/Math.max(rf[2],0.02),0.25,2.5)}}}
 function poolFrame(t){
-  if(window.BreakView&&BreakView.ok()){if(!$('poolFig').hidden)BreakView.frame(t);return}
+  if(st.view==='w3d'){if(window.BreakView&&BreakView.ok()&&!$('w3dFig').hidden)BreakView.frame(t);return}
   if(!P3||!P3.f||$('poolFig').hidden)return;const f=P3.f,tt=RM?0:t/1000;
+  cfdFrame(t);const C=CF,useC=C.hist&&C.histN>C.histLen*0.5&&f.tk;
   const p=P3.wg.attributes.position.array,c=P3.wg.attributes.color.array;
-  const lean=f.xi<0.4?0.25:f.xi<0.75?0.9:f.xi<2?1.5:0.15;
-  for(let j=0;j<PNY;j++)for(let i=0;i<PNX;i++){const id=j*PNX+i,X=Xof(i,f.LX),Y=(j/(PNY-1)-0.5)*f.LY;
-    const h=f.hA[id];const th=f.phA[id]-f.w*tt;const env=0.55+0.45*Math.max(0,Math.cos(th/7));
-    let A=f.aA[id]*env;const cs=Math.cos(th),sn=Math.sin(th);
-    // propagation unit vector (toward shore and alongshore)
-    const ux=-f.kxA[id],uy=-f.kyA[id];
-    let eta,dH;
-    if(f.fA[id]&&f.qA[id]<0.15){eta=A*(0.5*Math.max(0,cs)**6*2-0.25);dH=A*0.25*Math.max(0,cs)}
-    else{const q=f.qA[id];const nl=Math.min(1,2*A/Math.max(h,0.3));eta=A*(cs+0.3*nl*(Math.cos(2*th)))+q*A*0.5*Math.max(0,cs)**4;dH=-A*0.9*sn*(1+nl)+q*lean*A*3*Math.max(0,cs)**3}
-    const Xd=X+ux*dH,Yd=Y+uy*dH;
-    p[id*3]=Yd;p[id*3+1]=h>0.05?eta*VEX:-h*VEX-0.08;p[id*3+2]=-Xd;
-    // colour: deep blue to teal, foam where broken or lip
-    const depthC=clamp(h/12,0,1);const sh=clamp(0.7+0.45*cs*Math.min(1,A/0.35)-0.35*Math.max(0,-sn)*Math.min(1,A/0.35),0.35,1.25);let r=(0.04+0.12*(1-depthC))*sh,g=(0.3+0.3*(1-depthC))*sh,bl=(0.45+0.15*(1-depthC))*sh;
-    const crest=Math.max(0,cs);let foam=f.fA[id]?clamp(0.35+0.65*crest**2,0,1)*clamp(A/0.25,0.6,1):f.qA[id]*crest**2*1.2;
-    foam=clamp(foam+(A>0&&!f.fA[id]?crest**12*0.25:0),0,1);
-    c[id*3]=r+(1-r)*foam;c[id*3+1]=g+(1-g)*foam;c[id*3+2]=bl+(1-bl)*foam;
-    if(h<=0.05){c[id*3]=0.86;c[id*3+1]=0.78;c[id*3+2]=0.58}}
+  for(let j=0;j<PNY;j++)for(let i=0;i<PNX;i++){const id=j*PNX+i,X=Xof(i,f.LX),Y=(j/(PNY-1)-0.5)*f.LY;const h=f.hA[id];
+    let eta=0,foam=0,slope=0;
+    if(h<=0.05){p[id*3]=Y;p[id*3+1]=-h*VEX-0.05;p[id*3+2]=-X;c[id*3]=0.9;c[id*3+1]=0.85;c[id*3+2]=0.7;continue}
+    if(useC&&f.tk[id]>=0){const s=cfdSample(f.tk[id],f.lag[id]);eta=s[0]*f.amp[id];foam=s[1];slope=s[2]}
+    else{const th=f.phA[id]-f.w*tt;eta=f.aA[id]*Math.cos(th);slope=-Math.sin(th)*f.aA[id]*0.2;foam=f.fA[id]*0.4*Math.max(0,Math.cos(th))}
+    p[id*3]=Y;p[id*3+1]=eta*VEX;p[id*3+2]=-X;
+    const depthC=clamp(h/12,0,1);const sh=clamp(0.85+eta*0.25-slope*1.5,0.45,1.3);let r=(0.03+0.12*(1-depthC))*sh,g=(0.28+0.32*(1-depthC))*sh,bl=(0.42+0.18*(1-depthC))*sh;
+    foam=clamp(foam,0,1);c[id*3]=r+(1-r)*foam;c[id*3+1]=g+(1-g)*foam;c[id*3+2]=bl+(1-bl)*foam}
   P3.wg.attributes.position.needsUpdate=true;P3.wg.attributes.color.needsUpdate=true;P3.wg.computeVertexNormals();
   if(P3.ctl)P3.ctl.update();P3.r.render(P3.sc,P3.cam)}
+
+/* ---------- 2D breaking-wave simulation (position-based fluid, real seafloor profile) ---------- */
+const CF={on:false,key:'',n:0,t:0,speed:1,cam:null};
+function cfdSetup(){
+  const b=BREAKS.find(q=>q.id===st.bid),m=model(b);const dm=m.dom;
+  const T=dm&&dm.Hb>0?dm.T:10,Hb=Math.max(m.Hb,0.3),wl=m.tide-0.85;
+  const key=[b.id,T.toFixed(1),Hb.toFixed(2),wl.toFixed(2)].join('|');if(CF.key===key&&CF.n)return;CF.key=key;
+  // profile from the shoreline outwards (depth below the current water level)
+  const prof=xm=>depth(b,xm)+wl;let xs=0;{let lastDry=null;for(let xm=-140;xm<300;xm+=0.5){if(prof(xm)<=0.02)lastDry=xm;else if(lastDry!=null&&xm-lastDry>20)break}xs=lastDry==null?0:lastDry}
+  const d0=Math.max(2.2*Hb,1.4);let xf=null;for(let xm=xs;xm<900;xm+=1){if(prof(xm)>=d0){xf=xm;break}}if(xf==null)xf=xs+d0/Math.max(b.slope,0.01);
+  const w=2*Math.PI/T,k0=kOf(w,d0),L=2*Math.PI/k0;
+  const flat=Math.min(0.7*L,60),surf=xf-xs,beach=Math.max(8,surf*0.12);
+  const TL=flat+surf+beach;
+  // particle size so the water body is about 3200 particles
+  let area=flat*d0;for(let xm=xs;xm<xf;xm+=1)area+=Math.max(0,prof(xm));const r=clamp(Math.sqrt(area/3200),0.05,0.5);
+  const bedAt=x=>{if(x<=flat)return -d0;const xm=xf-(x-flat);if(xm>=xs)return -Math.min(prof(xm),d0);const sl=Math.max(b.slope,0.02);return (xs-xm)*sl};
+  // sampled bed for fast lookup
+  const nb=Math.ceil(TL/(r*0.5))+2,bed=new Float32Array(nb);for(let i=0;i<nb;i++)bed[i]=bedAt(i*r*0.5);
+  const P=[];for(let x=r*0.6;x<TL;x+=r)for(let y=bedAt(x)+r*0.6;y<-r*0.2;y+=r)P.push(x,y);
+  const n=P.length/2;
+  Object.assign(CF,{b,r,h:r*2.1,d0,T,w,k0,flat,TL,xs,xf,nb,bed,n,t:0,
+    x:Float32Array.from(P.filter((_,i)=>i%2===0)),y:Float32Array.from(P.filter((_,i)=>i%2===1)),
+    vx:new Float32Array(n),vy:new Float32Array(n),px:new Float32Array(n),py:new Float32Array(n),lam:new Float32Array(n),rho:new Float32Array(n),foam:new Float32Array(n),
+    piston:0,Hin:0,cam:null,swl:null});
+  // wavemaker stroke: shallow-water piston theory, H = S·k·h, aimed at the shoaled height at depth d0
+  const kh=k0*d0,cg=(w/k0)/2*(1+2*kh/Math.sinh(2*kh)),Ks=Math.sqrt((G/(2*w))/cg);const Hd0=Math.min((dm?.H0||Hb*0.6)*Ks,0.75*d0);
+  CF.Hin=Hd0;CF.S=1.9*Hd0/(2*(Math.cosh(2*kh)-1)/(Math.sinh(2*kh)+2*kh)); // 1.9x offsets the particle solver's numerical damping (measured)
+  CF.nbin=Math.ceil(CF.TL/r)+1;CF.histLen=Math.ceil(CF.T*60)+12;CF.hist=new Float32Array(CF.histLen*CF.nbin);CF.histF=new Float32Array(CF.histLen*CF.nbin);CF.histN=0;CF.cur=0;
+  // rest density from the initial packing
+  cfdGrid();cfdBin(CF.x,CF.y);let s=0,c=0;for(let i=0;i<n;i++){if(CF.y[i]<-d0*0.5&&CF.x[i]>3*r&&CF.x[i]<flat-3*r){s+=cfdDens(i,CF.x,CF.y);c++}}CF.rho0=c?s/c:1;
+}
+const poly6=(r2,h2)=>{const d=h2-r2;return d>0?d*d*d:0};
+function cfdGrid(){const C=CF;const cs=C.h;C.cs=cs;C.gw=Math.ceil(C.TL/cs)+3;C.gh=Math.ceil((C.d0*3+2)/cs)+3;C.cellStart=new Int32Array(C.gw*C.gh+1);C.cellIdx=new Int32Array(C.n);C.cellOf=new Int32Array(C.n)}
+function cfdBin(X,Y){const C=CF,gw=C.gw,gh=C.gh,cs=C.cs,cnt=C.cellStart;cnt.fill(0);
+  for(let i=0;i<C.n;i++){const cx=clamp(Math.floor(X[i]/cs)+1,0,gw-1),cy=clamp(Math.floor((Y[i]+C.d0*2)/cs)+1,0,gh-1);const c=cy*gw+cx;C.cellOf[i]=c;cnt[c+1]++}
+  for(let c=0;c<gw*gh;c++)cnt[c+1]+=cnt[c];const fill=cnt.slice(0,gw*gh);for(let i=0;i<C.n;i++)C.cellIdx[fill[C.cellOf[i]]++]=i}
+function cfdEach(i,X,Y,fn){const C=CF,gw=C.gw,c=C.cellOf[i],cx=c%gw,cy=(c/gw)|0;
+  for(let oy=-1;oy<=1;oy++){const yy=cy+oy;if(yy<0||yy>=C.gh)continue;for(let ox=-1;ox<=1;ox++){const xx=cx+ox;if(xx<0||xx>=gw)continue;const cc=yy*gw+xx;for(let k=C.cellStart[cc];k<C.cellStart[cc+1];k++)fn(C.cellIdx[k])}}}
+function cfdDens(i,X,Y){const C=CF,h=C.h,h2=h*h;let s=0;cfdEach(i,X,Y,j=>{const dx=X[i]-X[j],dy=Y[i]-Y[j],d2=dx*dx+dy*dy;if(d2<h2){const q=h-Math.sqrt(d2);s+=q*q*q}});return s}
+function cfdBed(x){const C=CF;const f=clamp(x/(C.r*0.5),0,C.nb-1.001),i=Math.floor(f),t=f-i;return C.bed[i]*(1-t)+C.bed[i+1]*t}
+function cfdStep(dt){
+  const C=CF,n=C.n,{x,y,vx,vy,px,py,lam}=C,h=C.h,h2=h*h,r=C.r,eps=1e-6,R0=C.rho0;
+  C.t+=dt;const ramp=Math.min(1,C.t/(C.T*0.6));const pist=ramp*(C.S/2)*(1-Math.cos(C.w*C.t));C.piston=pist;
+  for(let i=0;i<n;i++){vy[i]-=G*dt;px[i]=x[i]+vx[i]*dt;py[i]=y[i]+vy[i]*dt}
+  cfdBin(px,py);
+  const Wq=(h-0.25*h)**3;
+  for(let it=0;it<3;it++){
+    for(let i=0;i<n;i++){let rho=0,sg=0,gx=0,gy=0;
+      cfdEach(i,px,py,j=>{const dx=px[i]-px[j],dy=py[i]-py[j],d2=dx*dx+dy*dy;if(d2>=h2)return;const d=Math.sqrt(d2),q=h-d;rho+=q*q*q;
+        if(j!==i){const g=3*q*q/(d+eps)/R0;gx+=g*dx;gy+=g*dy;sg+=g*g*d2}});
+      C.rho[i]=rho;const Ci=rho/R0-1;lam[i]=Ci>0?-Ci/(sg+gx*gx+gy*gy+30):0}
+    for(let i=0;i<n;i++){let dxs=0,dys=0;
+      cfdEach(i,px,py,j=>{if(j===i)return;const dx=px[i]-px[j],dy=py[i]-py[j],d2=dx*dx+dy*dy;if(d2>=h2)return;const d=Math.sqrt(d2),q=h-d;
+        const scorr=-0.0008*Math.pow(q*q*q/Wq,4);const s=-(lam[i]+lam[j]+scorr)*3*q*q/(d+eps)/R0;dxs+=s*dx;dys+=s*dy});
+      const m=Math.hypot(dxs,dys),lim=r*0.5;if(m>lim){dxs*=lim/m;dys*=lim/m}
+      px[i]+=dxs;py[i]+=dys;
+      if(px[i]<pist+r*0.5)px[i]=pist+r*0.5;if(px[i]>C.TL-r*0.5)px[i]=C.TL-r*0.5;
+      const bb=cfdBed(px[i])+r*0.5;if(py[i]<bb)py[i]=bb}
+  }
+  const c=Math.sqrt(G*C.d0),vmax=3*c;
+  for(let i=0;i<n;i++){let nvx=(px[i]-x[i])/dt,nvy=(py[i]-y[i])/dt;const sp=Math.hypot(nvx,nvy);if(sp>vmax){nvx*=vmax/sp;nvy*=vmax/sp}
+    if(py[i]<cfdBed(px[i])+r*0.7){nvx*=0.99}
+    vx[i]=nvx;vy[i]=nvy;x[i]=px[i];y[i]=py[i];
+    const lc=Math.sqrt(G*Math.max(0.3,-cfdBed(px[i])));C.foam[i]=Math.max(C.foam[i]*0.985,clamp((nvx-0.6*lc)/(0.35*lc),0,1),C.rho[i]<R0*0.45&&py[i]>-0.3?0.7:0)}
+}
+function cfdRecord(){const C=CF,nb=C.nbin,top=new Float32Array(nb).fill(NaN),fo=new Float32Array(nb);
+  for(let i=0;i<C.n;i++){const k=Math.round(C.x[i]/C.r);if(k<0||k>=nb)continue;if(isNaN(top[k])||C.y[i]>top[k])top[k]=C.y[i];if(C.foam[i]>fo[k])fo[k]=C.foam[i]}
+  let last=0;for(let k=0;k<nb;k++){if(isNaN(top[k]))top[k]=k?top[k-1]:0}
+  {let m=0,c=0;for(let k=2;k<C.flat/C.r-2;k++){m+=top[k];c++}m=c?m/c:0;C.swl=C.swl==null?m:C.swl*0.995+m*0.005}
+  const o=C.cur*nb;for(let k=0;k<nb;k++){const a=top[Math.max(0,k-1)],b2=top[k],c=top[Math.min(nb-1,k+1)];C.hist[o+k]=(a+2*b2+c)/4;C.histF[o+k]=fo[k]}
+  C.cur=(C.cur+1)%C.histLen;C.histN++}
+function cfdSample(x,lag){const C=CF,nb=C.nbin,dtF=C.speed/60;const lm=((lag%C.T)+C.T)%C.T;let k=Math.round(lm/dtF);k=Math.min(k,Math.min(C.histN,C.histLen)-1);
+  const fr=((C.cur-1-k)%C.histLen+C.histLen)%C.histLen,o=fr*nb;const f=clamp(x/C.r,0,nb-1.001),i=Math.floor(f),t=f-i;
+  const e=C.hist[o+i]*(1-t)+C.hist[o+i+1]*t;const fm=Math.max(C.histF[o+i],C.histF[o+i+1]);const i0=Math.max(0,i-1),i1=Math.min(nb-1,i+2);const sl=(C.hist[o+i1]-C.hist[o+i0])/((i1-i0)*C.r);
+  // still-water level: running mean of the free surface in the constant-depth section
+  return[e-(C.swl||0),fm,sl]}
+function cfdFrame(t){
+  const c=$('cfd');if(!c)return;cfdSetup();const C=CF;if(!C.n)return;
+  if(!RM){const steps=C.n>3000?2:3;for(let s=0;s<steps;s++)cfdStep(1/60/steps*C.speed);cfdRecord()}
+  const [x,W,H]=fit(c);
+  // camera: follow the most advanced crest, at true 1:1 scale
+  // camera: follow the breaking front (foam) if there is one, else the highest crest in the surf zone
+  const viewW=clamp(W/(H*0.45/(C.d0*2.5)),10,C.TL);let fs=0,fc=0,best=-1e9,bx=C.flat;
+  for(let i=0;i<C.n;i++){const xi=C.x[i];if(xi>C.TL-12)continue;if(C.foam[i]>0.6){fs+=xi;fc++}if(xi>C.flat*0.5&&C.y[i]>best){best=C.y[i];bx=xi}}
+  const tgt=fc>4?fs/fc+viewW*0.1:bx;const cx=C.cam==null?C.flat:C.cam;C.cam=cx+(clamp(tgt,viewW*0.5,C.TL-viewW*0.5)-cx)*0.05;
+  const sc=W/viewW,x0=C.cam-viewW*0.5,VE=clamp(H*0.5/(C.d0*sc),1,2.5),y0=H*0.42;const sx=v=>(v-x0)*sc,sy=v=>y0-v*sc*VE,yTop=y0/(sc*VE);
+  const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0b2233');sky.addColorStop(0.5,'#123a52');sky.addColorStop(1,'#071018');x.fillStyle=sky;x.fillRect(0,0,W,H);
+  // still-water line
+  // water body: fill from the seafloor up to the top particle of each column, then the particles on top (so overturning lips show)
+  const rad=Math.max(1.2,C.r*sc*0.55*Math.sqrt(VE)),bw=C.r*1.5,nbw=Math.ceil(C.TL/bw)+1,top=new Float32Array(nbw).fill(NaN);
+  for(let i=0;i<C.n;i++){const k=Math.floor(C.x[i]/bw);if(!(C.y[i]<=top[k]))top[k]=C.y[i]}
+  const wg=x.createLinearGradient(0,sy(0.5),0,sy(-C.d0));wg.addColorStop(0,'#3fb6d6');wg.addColorStop(0.35,'#1585ad');wg.addColorStop(1,'#08405e');
+  x.fillStyle=wg;x.strokeStyle=wg;x.lineWidth=rad*2;x.lineJoin='round';
+  let open=false;for(let k=0;k<nbw;k++){const xx=(k+0.5)*bw;if(isNaN(top[k])||sx(xx)<-20||sx(xx)>W+20){if(open){x.lineTo(sx(xx-bw),sy(cfdBed(xx-bw)));x.closePath();x.fill();open=false}continue}
+    if(!open){x.beginPath();x.moveTo(sx(xx),sy(cfdBed(xx)));open=true}x.lineTo(sx(xx),sy(top[k]))}
+  if(open){const xx=(nbw-0.5)*bw;x.lineTo(sx(Math.min(xx,C.TL)),sy(cfdBed(Math.min(xx,C.TL))));x.closePath();x.fill()}
+  for(let i=0;i<C.n;i++){const a=sx(C.x[i]);if(a<-10||a>W+10)continue;const f=C.foam[i],yy=C.y[i];const k=Math.floor(C.x[i]/bw);const nearTop=top[k]-yy<C.r*1.2;
+    if(!nearTop&&f<0.15)continue;const sh=clamp((yy+0.6)/1.4,0,1);
+    const rr=Math.round(40+50*sh+f*215),gg=Math.round(150+60*sh+f*90),bb=Math.round(190+40*sh+f*40);
+    x.fillStyle=`rgb(${Math.min(rr,255)},${Math.min(gg,255)},${Math.min(bb,255)})`;x.beginPath();x.arc(a,sy(yy),rad*(0.9+f*0.5),0,7);x.fill()}
+  // seafloor
+  x.fillStyle=C.b.prof==='reef'?'#4b4535':'#8a7550';x.strokeStyle='#c9b27d';x.lineWidth=1.5;x.beginPath();x.moveTo(sx(x0),H);
+  for(let px=0;px<=W;px+=3){const xx=x0+px/sc;x.lineTo(px,sy(cfdBed(clamp(xx,0,C.TL))))}x.lineTo(W,H);x.closePath();x.fill();x.stroke();
+  // piston
+  if(sx(C.piston)>-20){x.fillStyle='#3a4650';x.fillRect(sx(C.piston)-8,sy(yTop),8,sy(-C.d0)-sy(yTop))}
+  // 1 m scale bar and surfer-height marker
+  if(W>=420){x.strokeStyle='#e8f1f5';x.fillStyle='#e8f1f5';x.lineWidth=2;const by=62;x.beginPath();x.moveTo(12,by);x.lineTo(12+sc,by);x.stroke();x.font='600 12px Archivo,sans-serif';x.textAlign='left';x.textBaseline='bottom';x.fillText('1 m',16+sc,by+4);}
+  if(W>420){x.textAlign='right';x.textBaseline='bottom';x.fillText(`${VE>1.05?'Height ×'+VE.toFixed(1):'True scale'} · ${Math.round(C.T)} s waves · ${C.n} fluid particles · white = breaking`,W-10,H-8)}
+  // mini-map of the whole tank (stretched vertically)
+  if(W<420)return;
+  const mw=Math.min(260,W*0.45),mh=34,mx=10,my=8;x.fillStyle='rgba(7,13,18,.75)';x.fillRect(mx-4,my-4,mw+8,mh+8);
+  const msx=v=>mx+v/C.TL*mw,msy=v=>my+mh*0.35-v/(C.d0*1.3)*mh*0.65;
+  x.fillStyle='#2fa8d8';for(let i=0;i<C.n;i+=3)x.fillRect(msx(C.x[i]),msy(C.y[i]),1.2,1.2);
+  x.strokeStyle='#c9b27d';x.lineWidth=1;x.beginPath();for(let v=0;v<=C.TL;v+=C.TL/120){const a=msx(v),b2=msy(cfdBed(v));v?x.lineTo(a,b2):x.moveTo(a,b2)}x.stroke();
+  x.strokeStyle='#fff';x.strokeRect(msx(x0),my-2,viewW/C.TL*mw,mh+4);
+}
+document.querySelectorAll('[data-cfd]').forEach(bn=>bn.onclick=()=>{const v=bn.dataset.cfd;if(v==='reset'){CF.key='';CF.n=0}else CF.speed=+v;document.querySelectorAll('[data-cfd]').forEach(o=>o.setAttribute('aria-pressed',o===bn&&v!=='reset'))});
 
 /* ---------- Coriolis globe ---------- */
 let GL=null;
@@ -1043,8 +1185,8 @@ function drawEvap(t){
 }
 
 /* ---------- loop ---------- */
-function frame(t){if(st.tab==='pac')drawPac(t);else drawCa(t);if(st.view==='beach')drawBeach(t);if(st.view==='pool')poolFrame(t);if(st.view==='shape'&&window.BreakView)BreakView.drawShape($('shapeC'),t);if(st.learn){if(st.lt==='rise')drawX(t);else if(st.lt==='cor')globeFrame(t);else drawEvap(t)}if(!RM)requestAnimationFrame(frame)}
-window.__swl={BREAKS,exposure,get P3(){return P3},gElev,bedDepth,model};loadPreset('winter');setTab('pac');syncCtl();
+function frame(t){if(st.tab==='pac')drawPac(t);else drawCa(t);if(st.view==='beach')drawBeach(t);if(st.view==='pool'||st.view==='w3d')poolFrame(t);if(st.learn){if(st.lt==='rise')drawX(t);else if(st.lt==='cor')globeFrame(t);else drawEvap(t)}if(!RM)requestAnimationFrame(frame)}
+window.__swl={BREAKS,exposure,get P3(){return P3},get CF(){return CF},cfdStep:(...a)=>cfdStep(...a),cfdRecord:()=>cfdRecord(),gElev,bedDepth,model};loadPreset('winter');setTab('pac');syncCtl();
 const ro=new ResizeObserver(()=>{renderBreak();if(RM)frame(0)});ro.observe(document.body);
 requestAnimationFrame(frame);
 if(RM){setInterval(()=>frame(performance.now()),500)}
