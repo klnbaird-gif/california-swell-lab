@@ -1,0 +1,42 @@
+# Energy Wave Model: California Swell Lab
+
+One home for the project. Any chat or Claude Code session should start here.
+
+## Where things live
+
+- **This repo** (source of truth): `klnbaird-gif/california-swell-lab`
+- **Live site** (GitHub Pages): https://klnbaird-gif.github.io/california-swell-lab/
+- **Claude preview copy** (artifact, kept identical to `main`): https://claude.ai/artifact/FKkTJ9QHEBrPsmYqw1DcwG
+- Earlier prototypes, kept for reference only: California Break Forecast map (https://claude.ai/artifact/Qneg4uVHeUg8qHigNPvvkM) and Rincon Point 3D (https://claude.ai/artifact/AZJFE85hNqroeWHMNFxtPC).
+
+## How the app is built
+
+- `src/template.html` is the app. `python3 build.py` inlines `src/coast.json`, `src/world.json` and `src/bathy.json` into `index.html`. Never edit `index.html` by hand.
+- `breakview.js` is the detailed 3D break engine (Wave 3D tab, Wave shape tab, Close-up and In the curl cameras). The page loads it with a plain `<script>` tag.
+- `coned_rincon.json` is the USGS CoNED seafloor and land for Rincon, loaded by `breakview.js`.
+- `tools/bathy_bluetopo.py` builds `src/bathy.json` (NOAA BlueTopo depths for Santa Barbara and Ventura breaks).
+- `tools/coned_rincon.py` builds `coned_rincon.json`.
+
+## The model, end to end
+
+1. **Storms to swell** (Pacific map): pressure systems give surface wind; fetch and duration give swell height and period (JONSWAP), travel time from group speed.
+2. **Swell to break**: swell windows traced from the coastline (islands and points block), Komar and Gaudiano breaking height, Iribarren number for breaker type, tide and wind adjustments. This is `model(b)` in the template.
+3. **Break to 3D wave** (`breakview.js`): an eikonal phase field over the real seafloor bends the swell around points and reefs; shoaling from group speed; breaking where height reaches 0.78 × depth; heights calibrated so the biggest breaker matches `model(b)`; GPU shader draws the face, lip, foam, wind chop and spray at true scale.
+4. **Wave shape**: a side view of set waves along their path through the peak, over the real seafloor profile.
+
+## Data sources
+
+- Seafloor: USGS CoNED Southern California topobathy (1 m, Rincon), NOAA BlueTopo (other Santa Barbara and Ventura breaks), typical profiles elsewhere.
+- Live mode: Open-Meteo GFS pressure, 250 hPa winds, marine swell and sea level (works on GitHub Pages, not inside Claude).
+- Research behind the next steps: `docs/california-surf-break-modeling-data.md` (seafloor datasets per break, nearest buoys and tide and wind stations, model options, free data APIs).
+
+## Next steps
+
+- Add CoNED or BlueTopo grids for the other breaks (Malibu, C Street, Huntington, Trestles, Swami's, Blacks; NorCal from CUDEM).
+- Live buoy and tide data through a scheduled GitHub Action (NDBC and CDIP need a relay; NOAA tides and Open-Meteo work from the browser).
+- Precomputed nearshore runs (Celeris-WebGPU first, FUNWAVE later) feeding the 3D view.
+- Bring the 10-break California map and 5-day forecast list from the Break Forecast prototype into the Swell Lab.
+
+## Workflow
+
+Edit in a branch, run `python3 build.py`, open a pull request, merge to `main`. GitHub Pages redeploys in about a minute. Then republish the same files to the Claude preview artifact so both stay identical.

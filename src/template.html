@@ -157,13 +157,15 @@ footer li{margin:4px 0}
     <div class="kv" id="kv"></div>
     <table class="cdip" id="cdip"></table>
     <div class="tabs" role="group" aria-label="Break view">
-      <button id="vPool" aria-pressed="true">Wave pool 3D</button>
+      <button id="vPool" aria-pressed="true">Wave 3D</button>
+      <button id="vShape" aria-pressed="false">Wave shape</button>
       <button id="vBeach" aria-pressed="false">Beach sketch</button>
       <button id="vSat" aria-pressed="false">Satellite</button>
       <button id="vSv" aria-pressed="false">Street View</button>
     </div>
-    <div class="fig" id="poolFig" style="height:380px;background:#9cc9dc"><div class="gm" id="pool"></div><div class="poolUi"><button class="btn sm" data-cam="beach">From the sand</button><button class="btn sm" data-cam="lineup">Lineup</button><button class="btn sm" data-cam="air">Overhead</button></div><div class="poolLbl" id="poolLbl"></div></div>
-    <p class="note" id="poolNote">Low-res model of this break, about 800 m out by 1.1 km along the beach. Santa Barbara and Ventura breaks use NOAA BlueTopo survey depths (4 m data, sampled every 8 m). Wave heights are drawn 2.2× taller so the shape reads. Drag to orbit, scroll to zoom.</p>
+    <div class="fig" id="poolFig" style="height:380px;background:#9cc9dc"><div class="gm" id="pool"></div><div class="poolUi"><button class="btn sm" data-cam="beach">From the sand</button><button class="btn sm" data-cam="lineup">Lineup</button><button class="btn sm" data-cam="air">Overhead</button><button class="btn sm" data-cam="close">Close-up</button><button class="btn sm" data-cam="curl">In the curl</button></div><div class="poolLbl" id="poolLbl"></div></div>
+    <p class="note" id="poolNote">Swell refracts over the seafloor (USGS CoNED 1 m topobathy at Rincon, NOAA BlueTopo survey depths for other Santa Barbara and Ventura breaks, typical profiles elsewhere), shoals, and breaks where height reaches 0.78 × depth. True scale. Close-up and In the curl follow the biggest breaking lip. Drag to orbit, pinch or scroll to zoom.</p>
+    <div class="fig" id="shapeFig" style="height:320px;background:var(--card)" hidden><canvas id="shapeC" aria-label="Side view of a set wave breaking over the seafloor" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div class="poolUi" style="left:auto;right:8px;top:auto;bottom:8px"><button class="btn sm" id="shEx">2× taller</button><button class="btn sm" id="shSlow">Slow-mo</button></div></div>
     <div class="fig" id="beachFig" style="height:250px" hidden><canvas id="beach" aria-label="Drawn view of the break from the beach"></canvas></div>
     <div class="fig" id="satFig" style="height:250px" hidden><div class="gm" id="gmap"></div></div>
     <div class="fig" id="svFig" style="height:250px" hidden><div class="gm" id="gsv"></div></div>
@@ -265,6 +267,7 @@ footer li{margin:4px 0}
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="breakview.js"></script>
 <script>
 {
 const COAST=__COAST__;
@@ -804,10 +807,10 @@ function gShow(v){const b=BREAKS.find(q=>q.id===st.bid);const pos={lat:b.lat,lng
 function gUpdate(){if(!gmap)return;gLines.forEach(l=>l.setMap(null));gLines=[];const b=BREAKS.find(q=>q.id===st.bid),m=model(b);if(!m.dom)return;
   const T=m.dom.T,dir=m.dom.dir;for(let i=1;i<=10;i++){const L=Math.min(G*T*T/(2*Math.PI),40+i*30);const c=dest(b.sea[0],b.sea[1],dir,i*L/1000);const a=dest(c[0],c[1],dir+90,0.7),z=dest(c[0],c[1],dir-90,0.7);
     gLines.push(new google.maps.Polyline({map:gmap,path:[{lat:a[0],lng:a[1]},{lat:z[0],lng:z[1]}],strokeColor:'#ffffff',strokeOpacity:clamp(1-i/12,0.2,0.9),strokeWeight:clamp(m.Hb*2,1.5,6)}))}}
-const setView=v=>{st.view=v;['Pool','Beach','Sat','Sv'].forEach(k=>$('v'+k).setAttribute('aria-pressed',('v'+k)===({pool:'vPool',beach:'vBeach',sat:'vSat',sv:'vSv'})[v]));
-  $('beachFig').hidden=v!=='beach';$('poolFig').hidden=v!=='pool';$('poolNote').hidden=v!=='pool';if(v==='pool')poolBuild();$('satFig').hidden=v!=='sat'||!st.gOK;$('svFig').hidden=v!=='sv'||!st.gOK;
+const setView=v=>{st.view=v;['Pool','Shape','Beach','Sat','Sv'].forEach(k=>$('v'+k).setAttribute('aria-pressed',('v'+k)===({pool:'vPool',shape:'vShape',beach:'vBeach',sat:'vSat',sv:'vSv'})[v]));
+  $('beachFig').hidden=v!=='beach';$('poolFig').hidden=v!=='pool';$('poolNote').hidden=v!=='pool'&&v!=='shape';$('shapeFig').hidden=v!=='shape';if(v==='pool'||v==='shape')poolBuild();$('satFig').hidden=v!=='sat'||!st.gOK;$('svFig').hidden=v!=='sv'||!st.gOK;
   if(v==='sat'||v==='sv'){if(st.gOK){$('gKeyBox').hidden=true;gShow(v)}else if(inClaude){$('gKeyBox').hidden=true;gNote('Google imagery is blocked inside Claude. Open https://klnbaird-gif.github.io/california-swell-lab/ in Safari, then add your Google Maps key here.')}else{$('gKeyBox').hidden=false;gNote('Satellite and Street View use Google Maps, which needs your own API key.')}}else{$('gKeyBox').hidden=true;gNote('')}};
-$('vBeach').onclick=()=>setView('beach');$('gOpen').onclick=()=>{setView('sat');($('gKeyBox').hidden?$('gNote'):$('gKeyBox')).scrollIntoView({behavior:'smooth',block:'center'});if(!$('gKeyBox').hidden)$('gKey').focus()};$('vPool').onclick=()=>setView('pool');$('vSat').onclick=()=>setView('sat');$('vSv').onclick=()=>setView('sv');
+$('vBeach').onclick=()=>setView('beach');$('gOpen').onclick=()=>{setView('sat');($('gKeyBox').hidden?$('gNote'):$('gKeyBox')).scrollIntoView({behavior:'smooth',block:'center'});if(!$('gKeyBox').hidden)$('gKey').focus()};$('vPool').onclick=()=>setView('pool');$('vShape').onclick=()=>setView('shape');$('shEx').onclick=e=>{const on=e.target.classList.toggle('on');if(window.BreakView)BreakView.setExaggeration(on?2:1)};$('shSlow').onclick=e=>{const on=e.target.classList.toggle('on');if(window.BreakView)BreakView.setSlow(on)};$('vSat').onclick=()=>setView('sat');$('vSv').onclick=()=>setView('sv');
 
 const WORLD=__WORLD__;
 /* ---------- 3D wave pool ---------- */
@@ -856,6 +859,8 @@ function bedDepth(b,X,Y,LY){
   return h}
 function kOf(w,h){if(h<=0.05)return w*w/G*20;const k0=w*w/G;return k0/Math.sqrt(Math.tanh(k0*h))}
 function poolBuild(){
+  if(st.view!=='pool'&&st.view!=='shape')return;
+  if(window.BreakView&&BreakView.ok()){const b=BREAKS.find(q=>q.id===st.bid);BreakView.build($('pool'),b,model(b),{bedDepth,lbl:$('poolLbl')});return}
   if(st.view!=='pool')return;
   if(!hasT()){$('poolLbl').textContent='The 3D engine did not load. Check your connection and reload.';return}
   poolInit();const b=BREAKS.find(q=>q.id===st.bid),m=model(b);const dm=m.dom;
@@ -892,6 +897,7 @@ function poolBuild(){
   setCam(P3.cam_||'beach')
 }
 function poolFrame(t){
+  if(window.BreakView&&BreakView.ok()){if(!$('poolFig').hidden)BreakView.frame(t);return}
   if(!P3||!P3.f||$('poolFig').hidden)return;const f=P3.f,tt=RM?0:t/1000;
   const p=P3.wg.attributes.position.array,c=P3.wg.attributes.color.array;
   const lean=f.xi<0.4?0.25:f.xi<0.75?0.9:f.xi<2?1.5:0.15;
@@ -1011,7 +1017,7 @@ function drawEvap(t){
 }
 
 /* ---------- loop ---------- */
-function frame(t){if(st.tab==='pac')drawPac(t);else drawCa(t);if(st.view==='beach')drawBeach(t);if(st.view==='pool')poolFrame(t);if(st.learn){if(st.lt==='rise')drawX(t);else if(st.lt==='cor')globeFrame(t);else drawEvap(t)}if(!RM)requestAnimationFrame(frame)}
+function frame(t){if(st.tab==='pac')drawPac(t);else drawCa(t);if(st.view==='beach')drawBeach(t);if(st.view==='pool')poolFrame(t);if(st.view==='shape'&&window.BreakView)BreakView.drawShape($('shapeC'),t);if(st.learn){if(st.lt==='rise')drawX(t);else if(st.lt==='cor')globeFrame(t);else drawEvap(t)}if(!RM)requestAnimationFrame(frame)}
 window.__swl={BREAKS,exposure,get P3(){return P3},gElev,bedDepth,model};loadPreset('winter');setTab('pac');syncCtl();
 const ro=new ResizeObserver(()=>{renderBreak();if(RM)frame(0)});ro.observe(document.body);
 requestAnimationFrame(frame);
