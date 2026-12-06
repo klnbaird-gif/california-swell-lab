@@ -85,6 +85,17 @@ footer li{margin:4px 0}
 .keyrow input{font:16px Archivo,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;flex:1 1 220px}
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}.learnGrid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.alertbar{margin:12px max(3vw,14px) 0;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.abHead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:4px}
+details.al{border-left:4px solid var(--line);padding:6px 10px;margin:6px 0;background:var(--bg);border-radius:8px}
+details.al summary{cursor:pointer;min-height:30px;line-height:30px}
+details.al.sev4,details.al.sev3{border-left-color:#ff3b3b}details.al.sev2{border-left-color:#ff8a35}details.al.sev1{border-left-color:#e0b000}
+.pre{white-space:pre-wrap;font-size:14px}
+.wql{padding-left:0;list-style:none;margin:6px 0;font-size:14px}.wql li{padding:5px 0;border-top:1px solid var(--line)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+#bAlerts h4,#camList h4{margin:12px 0 4px;font-size:15px}
+.camlist{display:grid;gap:14px}.cam{margin:0}.cam iframe,.cam img{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000;display:block;object-fit:cover}
+.cam figcaption{font-size:13px;color:var(--mute);margin-top:4px}
 </style>
 </head>
 <body>
@@ -102,6 +113,7 @@ footer li{margin:4px 0}
   </div>
 </header>
 <div class="banner" id="banner"></div>
+<section class="alertbar" id="alertBar" aria-label="Alerts" hidden></section>
 <main>
   <section class="card" aria-label="Maps">
     <div class="tabs" role="group" aria-label="Map">
@@ -164,6 +176,7 @@ footer li{margin:4px 0}
       <button id="vPool" aria-pressed="true">Beach view</button>
       <button id="vW3d" aria-pressed="false">Wave 3D</button>
       <button id="vSv" aria-pressed="false">Street View</button>
+      <button id="vCam" aria-pressed="false">Cams</button>
     </div>
     <div class="fig" id="poolFig" style="height:min(70vh,520px);min-height:380px;background:#9cc9dc"><div class="gm" id="pool"></div><div class="poolUi"><button class="btn sm" id="camBeach">Back to the beach</button></div><div class="cfdBox" id="cfdBox"><canvas id="cfd" aria-label="Side-on fluid simulation of the wave breaking over the real seafloor"></canvas><span>Cross-section · tap to enlarge</span></div><div class="poolLbl" id="poolLbl"></div></div>
     <p class="note" id="poolNote">You're standing on the sand at true scale. The water in front of you comes from a fluid simulation of the swell shoaling and breaking over this break's real seafloor (inset), stretched along the beach with the timing that makes it peel. Land uses satellite imagery on the GitHub site. Drag to look around.</p>
@@ -172,11 +185,13 @@ footer li{margin:4px 0}
     <div class="fig" id="beachFig" style="height:250px" hidden><canvas id="beach" aria-label="Drawn view of the break from the beach"></canvas></div>
     <div class="fig" id="satFig" style="height:250px" hidden><div class="gm" id="gmap"></div></div>
     <div class="fig" id="svFig" style="height:250px" hidden><div class="gm" id="gsv"></div></div>
+    <div id="camFig" hidden><div id="camList" class="camlist"></div></div>
     <p class="note" id="gNote" hidden></p>
     <div id="gKeyBox" hidden>
       <div class="keyrow"><input id="gKey" placeholder="Paste your Google Maps API key" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn pri" id="gGo">Turn on</button></div>
       <p class="note">Need a key? Create one in Google Cloud Console under APIs and Services, enable the Maps JavaScript API, and restrict the key to this site's address.</p>
     </div>
+    <div id="bAlerts" hidden></div>
     <h3>Seafloor and breaking point</h3>
     <div class="fig" style="height:170px;background:var(--card)"><canvas id="prof"></canvas></div>
     <h3>Swell window</h3>
@@ -251,10 +266,16 @@ footer li{margin:4px 0}
   </section>
 </main>
 <footer>
-  <details>
+  <details id="gDetails">
     <summary>Google satellite and Street View</summary>
     <p>Google imagery and the live feeds can't load inside Claude, which blocks outside map tiles and data calls. Open this same page as a file in your browser, paste a Google Maps JavaScript API key below, in the Street View tab, and Street View switches on for each break. The key is saved only in your own browser, never in the page or the repo.</p>
     <button class="btn pri" id="gOpen">Add my Google Maps key</button>
+  </details>
+  <details id="wDetails">
+    <summary>Webcams (Windy)</summary>
+    <p>The Cams tab shows live public cameras near each break from Windy.com. Get a free key at api.windy.com/keys (sign in, then create a key for the Webcams API), paste it here, and it is saved only in this browser.</p>
+    <div class="keyrow"><input id="wKey" placeholder="Windy webcams API key" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn pri" id="wGo">Save key</button></div>
+    <p class="note" id="wStat" role="status" style="margin-top:8px;font-weight:600"></p>
   </details>
   <details>
     <summary>How the model works, and what is guessed</summary>
@@ -264,6 +285,7 @@ footer li{margin:4px 0}
       <li><b>Breaks.</b> Swell windows are traced from the coastline itself, so the Channel Islands, Point Conception and Baja block swell where they really do. Longer periods wrap more. Breaking height uses Komar and Gaudiano's formula with a refraction factor. Wave shape uses the Iribarren number (seafloor slope against wave steepness), adjusted for tide and wind.</li>
       <li><b>Seafloor.</b> Santa Barbara and Ventura breaks use NOAA BlueTopo survey depths (4 m resolution, NAVD88, treated as roughly equal to MLLW), cut into a 1 km by 1.1 km grid around each break. Other California breaks still use typical shapes.</li><li><b>Guessed for now.</b> The Simulate tide is an illustrative mixed semidiurnal curve, not a prediction. The storm-to-swell decay is tuned by eye.</li>
       <li><b>Live mode</b> (outside Claude) reads Open-Meteo: GFS sea-level pressure and 250 hPa jet winds, and the marine model's swell components and sea level for each break. It has not been tested yet.</li>
+      <li><b>Alerts and webcams</b> (outside Claude). Surf, marine and coastal alerts come from the National Weather Service (api.weather.gov) for the region you pick and for each break. Beach bacteria status uses the State Water Board's Safe to Swim data on data.ca.gov with the same rules as their map. The rain advisory is worked out from Open-Meteo rainfall using the county rule of no water contact for 3 days after rain; official postings and sewage-spill closures come from county health departments, linked per break. Webcams come from the Windy Webcams API with your own free key.</li>
       <li>Coastline: Natural Earth via world-atlas. Ideas to bring in next: CDIP buoy spectra, NOAA tide predictions and real bathymetry grids.</li>
     </ul>
   </details>
@@ -744,7 +766,7 @@ function fillBrk(){const list=BREAKS.filter(b=>st.region==='all'||b.reg==='sbv')
 fillBrk();$('region').value=st.region;
 $('region').onchange=e=>{st.region=e.target.value;fillBrk();if(st.region==='sbv'){cav.cx=-119.55;cav.cy=34.25}else{cav.cx=-119.2;cav.cy=35.4}cav.s=0;selectBreak(st.bid,false)};
 $('brk').onchange=e=>selectBreak(e.target.value,false);
-function selectBreak(id,zoom){st.bid=id;$('brk').value=id;try{localStorage.setItem('swlab',JSON.stringify({bid:id,region:st.region}))}catch(e){}if(zoom){const b=BREAKS.find(q=>q.id===id);cav.cx=b.lon-0.15;cav.cy=b.lat;cav.s=Math.max(cav.s,260)}renderBreak();if(st.view!=='beach'&&st.gOK)gShow(st.view)}
+function selectBreak(id,zoom){st.bid=id;$('brk').value=id;try{localStorage.setItem('swlab',JSON.stringify({bid:id,region:st.region}))}catch(e){}if(zoom){const b=BREAKS.find(q=>q.id===id);cav.cx=b.lon-0.15;cav.cy=b.lat;cav.s=Math.max(cav.s,260)}renderBreak();if((st.view==='sat'||st.view==='sv')&&st.gOK)gShow(st.view);if(!inClaude){loadBeachAlerts();if(st.view==='cam')camLoad()}}
 const bindR=(id,fn)=>$(id).addEventListener('input',e=>{fn(+e.target.value);syncCtl();recompute()});
 bindR('selP',v=>{const s=st.sys[st.sel];if(s)s.p=v});bindR('selR',v=>{const s=st.sys[st.sel];if(s)s.r=v});
 bindR('jLat',v=>st.jet.lat=v);bindR('jAmp',v=>st.jet.amp=v);bindR('jTr',v=>st.jet.tr=v);bindR('jSp',v=>st.jet.sp=v);bindR('dur',v=>st.dur=v);bindR('sh',v=>st.sh=v);
@@ -834,7 +856,7 @@ function gShow(v){const b=BREAKS.find(q=>q.id===st.bid);const pos={lat:b.lat,lng
 function gUpdate(){if(!gmap)return;gLines.forEach(l=>l.setMap(null));gLines=[];const b=BREAKS.find(q=>q.id===st.bid),m=model(b);if(!m.dom)return;
   const T=m.dom.T,dir=m.dom.dir;for(let i=1;i<=10;i++){const L=Math.min(G*T*T/(2*Math.PI),40+i*30);const c=dest(b.sea[0],b.sea[1],dir,i*L/1000);const a=dest(c[0],c[1],dir+90,0.7),z=dest(c[0],c[1],dir-90,0.7);
     gLines.push(new google.maps.Polyline({map:gmap,path:[{lat:a[0],lng:a[1]},{lat:z[0],lng:z[1]}],strokeColor:'#ffffff',strokeOpacity:clamp(1-i/12,0.2,0.9),strokeWeight:clamp(m.Hb*2,1.5,6)}))}}
-const setView=v=>{st.view=v;['Pool','W3d','Sv'].forEach(k=>$('v'+k).setAttribute('aria-pressed',('v'+k)===({pool:'vPool',w3d:'vW3d',sv:'vSv'})[v]));
+const setView=v=>{st.view=v;['Pool','W3d','Sv','Cam'].forEach(k=>$('v'+k).setAttribute('aria-pressed',('v'+k)===({pool:'vPool',w3d:'vW3d',sv:'vSv',cam:'vCam'})[v]));$('camFig').hidden=v!=='cam';if(v==='cam')camLoad();
   $('beachFig').hidden=v!=='beach';$('poolFig').hidden=v!=='pool';$('poolNote').hidden=v!=='pool';$('w3dFig').hidden=v!=='w3d';$('w3dNote').hidden=v!=='w3d';if(v==='pool'||v==='w3d')poolBuild();$('satFig').hidden=v!=='sat'||!st.gOK;$('svFig').hidden=v!=='sv'||!st.gOK;
   if(v==='sat'||v==='sv'){if(st.gOK){$('gKeyBox').hidden=true;gShow(v)}else if(inClaude){$('gKeyBox').hidden=true;gNote('Google imagery is blocked inside Claude. Open https://klnbaird-gif.github.io/california-swell-lab/ in Safari, then add your Google Maps key here.')}else{$('gKeyBox').hidden=false;gNote('Satellite and Street View use Google Maps, which needs your own API key.')}}else{$('gKeyBox').hidden=true;gNote('')}};
 $('gOpen').onclick=()=>{setView('sv');($('gKeyBox').hidden?$('gNote'):$('gKeyBox')).scrollIntoView({behavior:'smooth',block:'center'});if(!$('gKeyBox').hidden)$('gKey').focus()};$('vPool').onclick=()=>setView('pool');$('vSv').onclick=()=>setView('sv');$('vW3d').onclick=()=>setView('w3d');
@@ -1186,6 +1208,145 @@ function drawEvap(t){
 
 /* ---------- loop ---------- */
 function frame(t){if(st.tab==='pac')drawPac(t);else drawCa(t);if(st.view==='beach')drawBeach(t);if(st.view==='pool'||st.view==='w3d')poolFrame(t);if(st.learn){if(st.lt==='rise')drawX(t);else if(st.lt==='cor')globeFrame(t);else drawEvap(t)}if(!RM)requestAnimationFrame(frame)}
+/* ---------- live alerts, water quality and webcams (outside Claude only) ---------- */
+// Sources: NWS alerts (api.weather.gov), State Water Board Safe to Swim bacteria data (data.ca.gov),
+// Open-Meteo rainfall (rain-advisory rule), Windy Webcams API (user's own free key).
+const NWS='https://api.weather.gov/alerts/active';
+const OCEAN_EV=/Surf|Rip|Beach|Coastal|Marine|Small Craft|Gale|Storm|Hurricane|Tsunami|Seas|Waterspout|Fog|Flood|Wind/i;
+const REGIONS={
+  sbv:{name:'Santa Barbara and Ventura',s:33.78,n:34.62,w:-120.7,e:-118.85,kw:/Santa Barbara|Ventura|Conception|Channel|Point Mugu|Arguello|Oxnard|Carpinteria|Montecito|Goleta|Santa Ynez|Malibu|Point Sal/i},
+  all:{name:'California coast',s:32.5,n:42.0,w:-124.5,e:-117.0,kw:null}};
+const SEVR={Extreme:4,Severe:3,Moderate:2,Minor:1,Unknown:0};
+const WQ_RES='15a63495-8d9f-4a49-b43a-3092ef3106b9'; // Surface Water - Indicator Bacteria Results, 2020-present (feeds the Safe to Swim map)
+const CTY={ob:'San Francisco',mav:'San Mateo',sl:'Santa Cruz',pp:'Santa Cruz',mb:'San Luis Obispo',pis:'San Luis Obispo',jal:'Santa Barbara',cp:'Santa Barbara',lb:'Santa Barbara',ham:'Santa Barbara',rin:'Santa Barbara',pit:'Ventura',ew:'Ventura',cst:'Ventura',ss:'Ventura',mal:'Los Angeles',hb:'Orange',wedge:'Orange',tre:'Orange',osd:'San Diego',sw:'San Diego',blk:'San Diego',wind:'San Diego'};
+const CTYURL={'Los Angeles':'https://publichealth.lacounty.gov/Beach/','Orange':'https://www.ocbeachinfo.com/','San Diego':'https://www.sdbeachinfo.com/'};
+const STATEDIR='https://www.waterboards.ca.gov/water_issues/programs/beaches/search_beach_mon.html';
+const SAFESWIM='https://cawaterboarddatacenter.github.io/SafeToSwim/';
+const WQN={low:['Low risk','#3fd3a6'],caution:['Use caution','#ff8a35'],nodata:['Not enough recent data','#8ea3ae']};
+
+async function jget(url,opt={},ms=15000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{...opt,signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+  catch(e){throw new Error(e.name==='AbortError'?'timed out':e.message)}finally{clearTimeout(t)}}
+const gmean=v=>{const a=v.filter(x=>Number.isFinite(x)&&x>0);return a.length?Math.exp(a.reduce((s,x)=>s+Math.log(x),0)/a.length):NaN};
+const q90=v=>{const a=v.filter(Number.isFinite).sort((x,y)=>x-y);if(!a.length)return NaN;const i=(a.length-1)*0.9,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo)};
+const fmtT=s=>new Date(s).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'});
+const fmtD=d=>d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+
+// Safe to Swim status, same rules as the State Water Board map (saltwater, Enterococcus):
+// low risk = 6-week geometric mean <= 30 and 30-day 90th percentile <= 110 per 100 mL, with at least 5 samples in 6 weeks.
+// One statewide query (last 6 weeks of Enterococcus results), cached 15 minutes and filtered by area in the browser.
+let WQ_CACHE=null;
+function wqAll(){if(WQ_CACHE&&Date.now()-WQ_CACHE.t<15*60e3)return WQ_CACHE.p;
+  const since=new Date(Date.now()-42*864e5).toISOString().slice(0,10);
+  const sql=`SELECT "StationCode","StationName","TargetLatitude","TargetLongitude","SampleDateTime","Result","MethodName" FROM "${WQ_RES}" WHERE "Analyte"='Enterococcus' AND "SampleDateTime">='${since}'`;
+  const p=jget('https://data.ca.gov/api/3/action/datastore_search_sql?sql='+encodeURIComponent(sql),{},30000).then(j=>{if(!j||!j.success)throw new Error('query failed');return wqSummarize(j.result.records||[],Date.now())});
+  WQ_CACHE={t:Date.now(),p};p.catch(()=>{WQ_CACHE=null});return p}
+async function wqStations(s,n,w,e){return(await wqAll()).filter(x=>x.lat>=s&&x.lat<=n&&x.lon>=w&&x.lon<=e)}
+function wqSummarize(records,now){
+  const by=new Map();
+  for(const r of records){if(String(r.MethodName||'').toLowerCase().includes('ddpcr'))continue;const k=r.StationCode;
+    if(!by.has(k))by.set(k,{code:k,name:r.StationName,lat:+r.TargetLatitude,lon:+r.TargetLongitude,rows:[]});
+    const v=+r.Result,t=new Date(r.SampleDateTime);if(Number.isFinite(v)&&!isNaN(t))by.get(k).rows.push({t,v})}
+  return[...by.values()].map(x=>{const six=x.rows,thirty=six.filter(r=>now-r.t<=30*864e5);const gm=gmean(six.map(r=>r.v)),p90=q90(thirty.map(r=>r.v));
+    const last=six.reduce((a,r)=>!a||r.t>a.t?r:a,null);const recentHigh=six.some(r=>now-r.t<=7*864e5&&r.v>110);
+    const status=six.length<5?'nodata':(gm<=30&&(!thirty.length||p90<=110))?'low':'caution';
+    return{code:x.code,name:x.name,lat:x.lat,lon:x.lon,n:six.length,gm,p90,last,recentHigh,status}})}
+
+// Rain advisory rule used by California county health officers: no water contact during and for 3 days after rain.
+async function rainCheck(b){
+  const j=await jget(`https://api.open-meteo.com/v1/forecast?latitude=${b.lat}&longitude=${b.lon}&daily=precipitation_sum&past_days=3&forecast_days=1&timezone=America%2FLos_Angeles&precipitation_unit=inch`);
+  return rainFrom(j.daily.time,j.daily.precipitation_sum)}
+function rainFrom(times,p){
+  let last=-1;for(let i=0;i<p.length;i++)if((p[i]||0)>=0.1)last=i;const tot=p.reduce((a,v)=>a+(v||0),0);
+  if(last<0)return{active:false,tot};const day=new Date(times[last]+'T12:00:00'),until=new Date(day);until.setDate(until.getDate()+3);
+  return{active:true,tot,until:fmtD(until),txt:`${p[last].toFixed(2)} in of rain ${last===p.length-1?'today (forecast)':'on '+fmtD(day)}. County health officers advise staying out of the ocean during and for 3 days after rain, especially near creek mouths and storm drains, because runoff carries bacteria and sewage overflows. Worked out from Open-Meteo rainfall, not an official notice.`}}
+
+function alertItem(p){const until=p.ends||p.expires;
+  return `<details class="al sev${SEVR[p.severity]??0}"><summary><b>${esc(p.event)}</b>${until?` <span class="note">until ${esc(fmtT(until))}</span>`:''}</summary>`+
+  `<p class="note">${esc(p.areaDesc||'')}</p><p class="pre">${esc((p.description||'').trim())}</p>${p.instruction?`<p><b>What to do:</b> ${esc(p.instruction)}</p>`:''}<p class="note">${esc(p.senderName||'National Weather Service')}</p></details>`}
+const wqLi=x=>`<li><span class="dot" style="background:${WQN[x.status][1]}"></span><b>${esc(x.name||x.code)}</b> · ${WQN[x.status][0]}`+
+  `${Number.isFinite(x.gm)?` · 6-week geomean ${Math.round(x.gm)} (limit 30)`:''}${x.recentHigh?' · <b>high sample this week</b>':''}`+
+  `${x.last?` · last sampled ${esc(x.last.t.toLocaleDateString([],{month:'short',day:'numeric'}))}`:''}${x.d!=null?` · ${x.d<1?Math.round(x.d*1000)+' m':x.d.toFixed(1)+' km'} away`:''}</li>`;
+const sevSort=(a,b)=>(SEVR[b.severity]||0)-(SEVR[a.severity]||0);
+
+async function loadRegionAlerts(){
+  if(inClaude)return;const R=REGIONS[st.region]||REGIONS.all,bar=$('alertBar');bar.hidden=false;
+  bar.innerHTML=`<div class="abHead"><b>Alerts · ${esc(R.name)}</b><span class="note">Loading…</span></div>`;
+  const out={nws:[],wq:null,err:[]};
+  await Promise.all([
+    (async()=>{const rs=await Promise.allSettled([jget(NWS+'?area=CA'),jget(NWS+'?area=PZ')]);const seen=new Set();
+      rs.forEach((r,i)=>{if(r.status!=='fulfilled'){out.err.push('weather.gov');return}
+        for(const f of r.value.features||[]){const p=f.properties||{};if(seen.has(p.id))continue;seen.add(p.id);
+          const zones=(p.affectedZones||[]).join(' ');
+          if(!OCEAN_EV.test(p.event||''))continue;
+          if(i===1&&!/PZZ[5-7]\d\d/.test(zones))continue; // marine zones off California only
+          if(R.kw?!R.kw.test(p.areaDesc||''):(i===0&&!/Coast|Beach|Shore|Bay|Islands|Point|Harbor/i.test(p.areaDesc||'')))continue;
+          out.nws.push(p)}});out.err=[...new Set(out.err)]})(),
+    (async()=>{try{out.wq=await wqStations(R.s,R.n,R.w,R.e)}catch(e){out.err.push('Safe to Swim water quality')}})()]);
+  if((REGIONS[st.region]||REGIONS.all)!==R)return;
+  const nws=out.nws.sort(sevSort),cau=(out.wq||[]).filter(x=>x.status==='caution').sort((a,b)=>b.gm-a.gm);
+  let h=`<div class="abHead"><b>Alerts · ${esc(R.name)}</b><span class="note">${nws.length} surf, marine or coastal alert${nws.length===1?'':'s'}`+
+    `${out.wq?` · ${cau.length} beach monitoring site${cau.length===1?'':'s'} over bacteria limits`:''}</span></div>`;
+  if(!nws.length&&out.wq&&!cau.length)h+='<p class="note">No active surf, marine or coastal alerts, and no monitored beach over the state bacteria limits.</p>';
+  h+=nws.map(alertItem).join('');
+  if(cau.length)h+=`<details class="al sev2"><summary><b>Bacteria above state limits</b> <span class="note">${cau.length} site${cau.length===1?'':'s'}</span></summary><ul class="wql">${cau.slice(0,30).map(wqLi).join('')}</ul>`+
+    `<p class="note">State Water Board Safe to Swim data (Enterococcus, last 6 weeks). Official postings and closures come from each county's health department. <a href="${SAFESWIM}" target="_blank" rel="noopener">Open the Safe to Swim map</a>.</p></details>`;
+  if(out.err.length)h+=`<p class="note">Couldn't reach ${esc(out.err.join(' or '))} just now. It will retry in 15 minutes.</p>`;
+  h+=`<p class="note">Checked ${esc(new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}. Tap an alert for details.</p>`;bar.innerHTML=h}
+
+const BA={};
+async function loadBeachAlerts(force){
+  if(inClaude)return;const b=BREAKS.find(q=>q.id===st.bid),box=$('bAlerts');if(!b)return;box.hidden=false;
+  if(!force&&BA[b.id]&&Date.now()-BA[b.id].t<15*60e3){renderBeach(b,BA[b.id]);return}
+  box.innerHTML='<h3>Alerts at this break</h3><p class="note">Loading…</p>';
+  const out={nws:[],wq:null,rain:null,err:[],t:Date.now()},pad=0.03;
+  await Promise.all([
+    (async()=>{const pts=[[b.lat,b.lon],b.sea||[b.lat,b.lon]];const rs=await Promise.allSettled(pts.map(p=>jget(`${NWS}?point=${p[0].toFixed(4)},${p[1].toFixed(4)}`)));const seen=new Set();
+      if(rs.every(r=>r.status!=='fulfilled'))out.err.push('weather.gov');
+      for(const r of rs)if(r.status==='fulfilled')for(const f of r.value.features||[]){const p=f.properties||{};if(seen.has(p.id))continue;seen.add(p.id);out.nws.push(p)}})(),
+    (async()=>{try{const s=await wqStations(b.lat-pad,b.lat+pad,b.lon-pad*1.25,b.lon+pad*1.25);out.wq=s.map(x=>({...x,d:hav(b.lat,b.lon,x.lat,x.lon)})).sort((a,c)=>a.d-c.d).slice(0,4)}catch(e){out.err.push('Safe to Swim water quality')}})(),
+    (async()=>{try{out.rain=await rainCheck(b)}catch(e){out.err.push('Open-Meteo rainfall')}})()]);
+  BA[b.id]=out;if(st.bid===b.id)renderBeach(b,out)}
+function renderBeach(b,o){
+  const c=CTY[b.id]||'your',curl=CTYURL[c]||STATEDIR;let h='<h3>Alerts at this break</h3>';
+  const nws=o.nws.slice().sort(sevSort);
+  h+=nws.length?nws.map(alertItem).join(''):(o.err.includes('weather.gov')?'':'<p class="note">No National Weather Service alerts here right now.</p>');
+  if(o.rain)h+=o.rain.active?`<details class="al sev2" open><summary><b>Rain advisory likely</b> <span class="note">through ${esc(o.rain.until)}</span></summary><p>${esc(o.rain.txt)}</p></details>`
+    :`<p class="note">No significant rain in the last 3 days (${o.rain.tot.toFixed(2)} in), so no rain advisory expected.</p>`;
+  h+='<h4>Water quality</h4>';
+  if(o.wq){const worst=o.wq.find(x=>x.status==='caution');
+    if(worst)h+=`<details class="al sev2" open><summary><b>Bacteria above state limits nearby</b></summary><p>Recent samples at ${esc(worst.name||worst.code)} exceed the state's ocean bacteria objectives. Higher risk of illness from water contact; check the county's posted advisories before you paddle out.</p></details>`;
+    h+=o.wq.length?`<ul class="wql">${o.wq.map(wqLi).join('')}</ul>`:'<p class="note">No monitoring site with recent samples within about 3 km of this break.</p>'}
+  h+=`<p class="note">Bacteria status follows the State Water Board's <a href="${SAFESWIM}" target="_blank" rel="noopener">Safe to Swim</a> rules (Enterococcus: low risk means a 6-week geometric mean of 30 or less and a 30-day 90th percentile of 110 or less per 100 mL). Sewage-spill closures and official postings come from ${esc(c)} County: <a href="${curl}" target="_blank" rel="noopener">${CTYURL[c]?'county beach water quality page':'find the county beach program'}</a>.</p>`;
+  if(o.err.length)h+=`<p class="note">Couldn't reach ${esc(o.err.join(' or '))} just now.</p>`;
+  $('bAlerts').innerHTML=h}
+
+// ----- webcams -----
+const CAMLINKS={sc:['USGS coastal cameras, Santa Cruz','https://www.usgs.gov/centers/pcmsc/multimedia/webcams?page=1'],sd:['Scripps Pier cams, La Jolla','https://scripps.ucsd.edu/piercam'],hwy:['Caltrans highway cameras (101 and Highway 1)','https://cwwp2.dot.ca.gov/vm/streamlist.htm']};
+function camCurated(b){const c=CTY[b.id],L=[];if(c==='Santa Cruz')L.push(CAMLINKS.sc);if(c==='San Diego')L.push(CAMLINKS.sd);L.push(CAMLINKS.hwy);
+  return `<h4>More public cameras</h4><ul class="wql">${L.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul>`}
+function camCard(w){const p=w.player||{},emb=[p.live,p.day].map(x=>typeof x==='string'?x:x&&x.embed).find(Boolean);
+  const im=w.images||{},img=(im.current&&im.current.preview)||(im.daylight&&im.daylight.preview);const link=(w.urls&&w.urls.detail)||('https://www.windy.com/webcams/'+w.webcamId);
+  const media=emb?`<iframe src="${esc(emb)}" loading="lazy" allowfullscreen title="${esc(w.title||'Webcam')}"></iframe>`:img?`<a href="${esc(link)}" target="_blank" rel="noopener"><img src="${esc(img)}" alt="${esc(w.title||'Webcam')}"></a>`:'';
+  return `<figure class="cam">${media}<figcaption><a href="${esc(link)}" target="_blank" rel="noopener">${esc(w.title||'Webcam')}</a>${Number.isFinite(w.d)?` · ${w.d.toFixed(1)} km away`:''} · via Windy.com</figcaption></figure>`}
+async function camLoad(){
+  if(inClaude)return;const b=BREAKS.find(q=>q.id===st.bid),el=$('camList');let key='';try{key=localStorage.getItem('swlabWindy')||''}catch(e){}
+  if(!key){el.innerHTML=`<p class="note">Add a free Windy webcam key under "Webcams" at the bottom of the page to see live cameras near ${esc(b.name)}.</p>`+camCurated(b);return}
+  el.innerHTML=`<p class="note">Finding cameras near ${esc(b.name)}…</p>`;let h='';
+  try{const j=await jget(`https://api.windy.com/webcams/api/v3/webcams?nearby=${b.lat},${b.lon},25&limit=8&include=images,player,urls,location`,{headers:{'x-windy-api-key':key}});
+    if(st.bid!==b.id||st.view!=='cam')return;
+    const ws=(j.webcams||[]).filter(w=>!w.status||w.status==='active').map(w=>({...w,d:w.location?hav(b.lat,b.lon,w.location.latitude,w.location.longitude):NaN})).sort((a,c)=>(a.d||0)-(c.d||0));
+    h+=ws.length?ws.map(camCard).join(''):'<p class="note">Windy has no active cameras within 25 km of this break.</p>'}
+  catch(e){h+=`<p class="note">Windy didn't answer (${esc(e.message)}). Check the key; new keys can take a few minutes to start working.</p>`}
+  el.innerHTML=h+camCurated(b)}
+$('wGo').onclick=()=>{const k=$('wKey').value.trim();try{k?localStorage.setItem('swlabWindy',k):localStorage.removeItem('swlabWindy')}catch(e){}
+  $('wStat').textContent=k?'Saved in this browser. Opening the Cams tab.':'Key removed.';if(k){setView('cam');$('camFig').scrollIntoView({behavior:'smooth',block:'center'})}};
+try{const k=localStorage.getItem('swlabWindy');if(k)$('wKey').value=k}catch(e){}
+$('vCam').onclick=()=>setView('cam');
+if(inClaude){['vCam','camFig','wDetails','vSv','gDetails','alertBar','bAlerts'].forEach(id=>{const e=$(id);if(e)e.hidden=true})}
+else{loadRegionAlerts();loadBeachAlerts();$('region').addEventListener('change',loadRegionAlerts);
+  setInterval(()=>{loadRegionAlerts();loadBeachAlerts(true)},15*60e3)}
+
 window.__swl={BREAKS,exposure,get P3(){return P3},get CF(){return CF},cfdStep:(...a)=>cfdStep(...a),cfdRecord:()=>cfdRecord(),gElev,bedDepth,model};loadPreset('winter');setTab('pac');syncCtl();
 const ro=new ResizeObserver(()=>{renderBreak();if(RM)frame(0)});ro.observe(document.body);
 requestAnimationFrame(frame);
