@@ -59,3 +59,10 @@ The break panel's Forecast section lets you switch wave and wind models. All dat
 - **Models compared:** a chart of each wave model's biggest daytime surf per day at the spot, run through our breaking model.
 
 The GitHub site loads all of this fresh in the browser. Pages inside Claude can't reach outside websites, so they use the saved snapshot `forecast.json`. To refresh the snapshot, run `python3 tools/fetch_forecast.py` from the repository folder, then rebuild and republish.
+
+## Spots and regions
+
+90 spots from Crescent City to Imperial Beach, in 8 regions (North Coast, San Francisco and San Mateo, Santa Cruz and Monterey, Central Coast, Santa Barbara and Ventura, Los Angeles, Orange County, San Diego). The original 23 are in `BREAKS` in `src/template.html`; the newer 67 are in `MORE`, with their best windows in `MOREWIN` and counties in `MORECTY`. Each new spot's position was checked to be within 1 km of the coastline, and its facing direction against the coastline's direction.
+Only Santa Barbara and Ventura has the detailed swell grid and seafloor survey data. Other regions use the 0.1° statewide grid and typical seafloor profiles.
+Nearby spots share one offshore forecast point (75 points for 90 spots) to keep requests within Open-Meteo's free limits. If you add spots, regenerate `tools/forecast_points.json` from the page (`window.__swl.fxPts()` in the browser console) before running `tools/fetch_forecast.py`.
+`tools/fetch_forecast.py` saves each finished request in `tools/.cache`, so if Open-Meteo's daily limit stops it, run it again later and it picks up where it left off.
