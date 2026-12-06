@@ -162,7 +162,7 @@ footer li{margin:4px 0}
       <button id="vSv" aria-pressed="false">Street View</button>
     </div>
     <div class="fig" id="poolFig" style="height:380px;background:#9cc9dc"><div class="gm" id="pool"></div><div class="poolUi"><button class="btn sm" data-cam="beach">From the sand</button><button class="btn sm" data-cam="lineup">Lineup</button><button class="btn sm" data-cam="air">Overhead</button></div><div class="poolLbl" id="poolLbl"></div></div>
-    <p class="note" id="poolNote">Low-res model of this break: about 700 m out by 900 m along the beach. Wave heights are drawn 2.2× taller so the shape reads. Drag to orbit, scroll to zoom.</p>
+    <p class="note" id="poolNote">Low-res model of this break, about 800 m out by 1.1 km along the beach. Santa Barbara and Ventura breaks use NOAA BlueTopo survey depths (4 m data, sampled every 8 m). Wave heights are drawn 2.2× taller so the shape reads. Drag to orbit, scroll to zoom.</p>
     <div class="fig" id="beachFig" style="height:250px" hidden><canvas id="beach" aria-label="Drawn view of the break from the beach"></canvas></div>
     <div class="fig" id="satFig" style="height:250px" hidden><div class="gm" id="gmap"></div></div>
     <div class="fig" id="svFig" style="height:250px" hidden><div class="gm" id="gsv"></div></div>
@@ -256,7 +256,7 @@ footer li{margin:4px 0}
       <li><b>Storm map.</b> In Simulate, pressure is built from the lows and highs you place. Surface wind comes from the pressure gradient (geostrophic wind, turned 20° toward low pressure and slowed to 70% for surface friction).</li>
       <li><b>Fetch to swell.</b> For each direction, the model walks out from a point off Point Conception and finds where wind blows toward California. Wave height and period use the JONSWAP fetch and duration formulas, then decay with travel distance. Travel time uses deep-water group speed.</li>
       <li><b>Breaks.</b> Swell windows are traced from the coastline itself, so the Channel Islands, Point Conception and Baja block swell where they really do. Longer periods wrap more. Breaking height uses Komar and Gaudiano's formula with a refraction factor. Wave shape uses the Iribarren number (seafloor slope against wave steepness), adjusted for tide and wind.</li>
-      <li><b>Guessed for now.</b> Seafloor slopes and profiles per break are rough typical values, not surveyed bathymetry. The Simulate tide is an illustrative mixed semidiurnal curve, not a prediction. The storm-to-swell decay is tuned by eye.</li>
+      <li><b>Seafloor.</b> Santa Barbara and Ventura breaks use NOAA BlueTopo survey depths (4 m resolution, NAVD88, treated as roughly equal to MLLW), cut into a 1 km by 1.1 km grid around each break. Other California breaks still use typical shapes.</li><li><b>Guessed for now.</b> The Simulate tide is an illustrative mixed semidiurnal curve, not a prediction. The storm-to-swell decay is tuned by eye.</li>
       <li><b>Live mode</b> (outside Claude) reads Open-Meteo: GFS sea-level pressure and 250 hPa jet winds, and the marine model's swell components and sea level for each break. It has not been tested yet.</li>
       <li>Coastline: Natural Earth via world-atlas. Ideas to bring in next: CDIP buoy spectra, NOAA tide predictions and real bathymetry grids.</li>
     </ul>
@@ -480,16 +480,16 @@ function drawPac(t){
 const caC=$('ca');const cav={cx:-119.55,cy:34.25,s:0};let shadowCache={};
 function caProj(W,H){if(!cav.s)cav.s=st.region==='sbv'?Math.min(W/(1.5*0.82),H/1.1):Math.min(W/(9*0.81),H/9.5);const kx=Math.cos(cav.cy*D2R);return{p:(lon,lat)=>[W/2+(lon-cav.cx)*cav.s*kx,H/2-(lat-cav.cy)*cav.s],inv:(x,y)=>[cav.cx+(x-W/2)/(cav.s*kx),cav.cy-(y-H/2)/cav.s]}}
 let WATER=null;
-const GRIDS={all:{s:31.5,n:38.6,w:-124.2,e:-116.8,d:0.1},sbv:{s:33.78,n:34.62,w:-120.7,e:-118.85,d:0.02}};const GP={},GS={},GF={};
+const GRIDS={all:{s:32.3,n:42.1,w:-125.2,e:-116.9,d:0.1},sbv:{s:33.78,n:34.62,w:-120.7,e:-118.85,d:0.02}};const GP={},GS={},GF={};
 function gridPts(k){if(GP[k])return GP[k];const g=GRIDS[k],o=[];for(let lat=g.s;lat<=g.n;lat+=g.d)for(let lon=g.w;lon<=g.e;lon+=g.d)if(!onLand(COAST.ca,lon,lat))o.push([lon,lat]);return GP[k]=o}
 function gridOpen(k,dir){const d=Math.round(dir/2)*2,key=k+d;if(GS[key])return GS[key];const pts=gridPts(k);return GS[key]=pts.map(q=>rayHit(q[0],q[1],d,350,0.05)===null?1:0)}
-function hsField(k,tr){const key=k+'|'+tr.map(t=>t.H.toFixed(2)+'/'+Math.round(t.dir)).join(',');if(GF.key===key)return GF.v;
+function hsField(k,tr){const key=k+'|'+tr.map(t=>t.H.toFixed(2)+'/'+Math.round(t.dir)).join(',');if(GF[k]&&GF[k].key===key)return GF[k].v;
   const pts=gridPts(k);const opens=tr.map(t=>gridOpen(k,t.dir));const d=GRIDS[k].d;
   const raw=pts.map((q,i)=>{let e=0;tr.forEach((t,n)=>e+=t.H*t.H*opens[n][i]);return e});
   // light diffraction blur so shadow edges soften
   const idx={};pts.forEach((q,i)=>idx[Math.round(q[0]/d)+','+Math.round(q[1]/d)]=i);
   const v=pts.map((q,i)=>{let s=0,n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const j=idx[(Math.round(q[0]/d)+a)+','+(Math.round(q[1]/d)+b)];if(j!=null){s+=raw[j]*(a||b?0.5:1);n+=a||b?0.5:1}}return Math.sqrt(s/n)});
-  GF.key=key;GF.v=v;return v}
+  GF[k]={key,v};return v}
 const HSC=[[0,[30,58,138]],[2,[43,140,190]],[4,[65,182,196]],[6,[127,205,107]],[8,[254,224,139]],[10,[252,141,89]],[12,[215,48,31]],[16,[122,1,119]]];
 function hsCol(ft,a){let i=0;while(i<HSC.length-2&&ft>HSC[i+1][0])i++;const [f0,c0]=HSC[i],[f1,c1]=HSC[i+1];const t=clamp((ft-f0)/(f1-f0),0,1);return`rgba(${c0.map((c,k)=>Math.round(c+(c1[k]-c)*t)).join(',')},${a})`}
 function shadowGrid(dir){const k=Math.round(dir/3)*3;if(shadowCache[k])return shadowCache[k];
@@ -505,8 +505,10 @@ function drawCa(t){
   for(let d=-R;d<R;d+=sp){const cx=W/2+ux*(d+off),cy=H/2+uy*(d+off);x.moveTo(cx-uy*R,cy+ux*R);x.lineTo(cx+uy*R,cy-ux*R)}x.stroke();
   // CDIP-style significant wave height field
   const gk=st.region,gd=GRIDS[gk].d,tr=(st.man?[{H:st.mH,T:st.mT,dir:st.mD}]:st.mode==='live'&&st.live?.sw?.[ref.id]?st.live.sw[ref.id]:st.trains);
-  if(tr.length){const pts=gridPts(gk),hv=hsField(gk,tr),cw=gd*cav.s,kx=Math.cos(cav.cy*D2R);
-    pts.forEach((q,i)=>{const [a,b2]=p(q[0]-gd/2,q[1]+gd/2);if(a>W||b2>H||a<-cw*2||b2<-cw*2)return;x.fillStyle=hsCol(hv[i]*M2F,1);x.fillRect(Math.floor(a),Math.floor(b2),Math.ceil(cw*kx)+1,Math.ceil(cw)+1)});
+  if(tr.length){const kx=Math.cos(cav.cy*D2R);
+    const paint=(k,skip)=>{const g=GRIDS[k],d=g.d,pts=gridPts(k),hv=hsField(k,tr),cw=d*cav.s;pts.forEach((q,i)=>{if(skip&&skip(q))return;const [a,b2]=p(q[0]-d/2,q[1]+d/2);if(a>W||b2>H||a<-cw*2||b2<-cw*2)return;x.fillStyle=hsCol(hv[i]*M2F,1);x.fillRect(Math.floor(a),Math.floor(b2),Math.ceil(cw*kx)+1,Math.ceil(cw)+1)})};
+    const S=GRIDS.sbv;paint('all',st.region==='sbv'?q=>q[1]>S.s&&q[1]<S.n&&q[0]>S.w&&q[0]<S.e:null);if(st.region==='sbv')paint('sbv');
+    const pts=gridPts(gk),hv=hsField(gk,tr),cw=gd*cav.s;
     // direction arrows
     const step=Math.max(1,Math.round(38/(cw)));x.strokeStyle='rgba(10,20,30,.55)';x.lineWidth=1.2;
     const dm=tr.reduce((a,b)=>b.H>a.H?b:a);const ang=(dm.dir+180)*D2R,ax=Math.sin(ang),ay=-Math.cos(ang);
@@ -572,7 +574,16 @@ function drawBeach(t){
 }
 
 /* Break: profile */
-function depth(b,xm){const s=b.slope;switch(b.prof){
+/* NOAA BlueTopo survey grids (elevation in decimetres, NAVD88, which is close to MLLW here) */
+const BATHY=__BATHY__;
+function gElev(b,X,Y){const G=b.grid,fx=X/BATHY.dx,fy=(Y-BATHY.y0)/BATHY.dx;if(fx<0||fy<0||fx>BATHY.nx-1.001||fy>BATHY.ny-1.001)return NaN;
+  const i=Math.floor(fx),j=Math.floor(fy),tx=fx-i,ty=fy-j,n=BATHY.nx;const v=(a,c)=>{const z=G[c*n+a];return z===-32768?30:z/10};
+  return v(i,j)*(1-tx)*(1-ty)+v(i+1,j)*tx*(1-ty)+v(i,j+1)*(1-tx)*ty+v(i+1,j+1)*tx*ty}
+for(const b of BREAKS){const g=BATHY.g[b.id];if(!g)continue;const bin=atob(g),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);b.grid=new Int16Array(u.buffer);
+  // seafloor slope where waves break, from the survey: between 1 m and 4 m deep on the centre line
+  let x1=null,x4=null;for(let X=0;X<840;X+=2){const d=0.85-gElev(b,X+150,0);if(x1==null&&d>=1)x1=X;if(x4==null&&d>=4){x4=X;break}}
+  if(x1!=null&&x4!=null&&x4>x1)b.slope=clamp(3/(x4-x1),0.008,0.15)}
+function depth(b,xm){if(b.grid){const e=gElev(b,xm+150,0);return isNaN(e)?20:0.85-e}const s=b.slope;switch(b.prof){
   case'beach':return s*5.85*Math.pow(xm,2/3);
   case'point':return 0.3+s*xm;
   case'reef':return xm<150?0.3+s*0.5*xm:0.3+s*75+(xm-150)*s*2.5;
@@ -581,7 +592,7 @@ function depth(b,xm){const s=b.slope;switch(b.prof){
   case'bigreef':return xm<700?2+6*Math.sin(Math.PI*xm/1000):6.9+13*Math.pow((xm-700)/500,1.3)}}
 function drawProf(){
   const c=$('prof');const [x,W,H]=fit(c);const b=BREAKS.find(q=>q.id===st.bid),m=model(b);
-  const X=b.prof==='bigreef'?1200:b.prof==='canyon'?500:b.prof==='jetty'?150:400;
+  const X=b.grid?700:b.prof==='bigreef'?1200:b.prof==='canyon'?500:b.prof==='jetty'?150:400;
   let maxD=0;for(let i=0;i<=100;i++)maxD=Math.max(maxD,depth(b,X*i/100));maxD=Math.min(Math.max(maxD,4),30);
   const top=Math.max(m.Hb*1.4,1.5)+1;const sx=xm=>W-12-(W-24)*xm/X,sy=z=>12+(H-30)*(top-z)/(top+maxD);
   const wl=m.tide-0.85;
@@ -594,7 +605,7 @@ function drawProf(){
     x.fillStyle='#ff5b35';x.beginPath();x.moveTo(sx(xb),sy(wl+m.Hb*0.8));x.lineTo(sx(xb)-6,sy(wl+m.Hb*0.8)-10);x.lineTo(sx(xb)+6,sy(wl+m.Hb*0.8)-10);x.fill();
     x.font='700 12px Archivo,sans-serif';x.textAlign='center';x.fillText('breaks here, '+Math.round(xb)+' m out',clamp(sx(xb),70,W-70),sy(wl+m.Hb*0.8)-14)}
   x.fillStyle=css('--land');x.strokeStyle=css('--landedge');x.beginPath();x.moveTo(sx(0),sy(0.8));for(let i=0;i<=200;i++){const xm=X*i/200;x.lineTo(sx(xm),sy(-depth(b,xm)))}x.lineTo(sx(X),H);x.lineTo(sx(0),H);x.closePath();x.fill();x.stroke();
-  x.fillStyle=css('--mute');x.font='500 12px Archivo,sans-serif';x.textAlign='left';x.fillText('Shore',8,H-8);x.textAlign='right';x.fillText(X+' m offshore · '+PROFN[b.prof].toLowerCase()+' (typical shape, not survey data)',W-8,H-8);
+  x.fillStyle=css('--mute');x.font='500 12px Archivo,sans-serif';x.textAlign='right';x.fillText('Shore',W-8,H-8);x.textAlign='left';x.fillText(X+' m offshore · '+(b.grid?'NOAA BlueTopo survey depths':PROFN[b.prof].toLowerCase()+' (typical shape)'),8,H-8);
 }
 
 /* Break: swell window rose */
@@ -804,6 +815,7 @@ function setCam(k){if(!P3)return;const f=P3.f,c=P3.cam,LX=f?f.LX:700;const bz=f?
   if(P3.ctl){P3.ctl.target.set(...P3.tgt);P3.ctl.update()}else c.lookAt(...P3.tgt)}
 // local seafloor: x metres offshore, y metres alongshore (positive = right when looking out to sea)
 function bedDepth(b,X,Y,LY){
+  if(b.grid){const e=gElev(b,X+80,Y);return isNaN(e)?(X<50?-3:15):0.85-e}
   const side=b.dirn==='left'?1:-1; // headland sits up-swell of the peel
   let sh=0;
   if(b.prof==='point')sh=190*Math.exp(-(((Y-side*LY*0.32)/230)**2))+60*Math.exp(-(((Y-side*LY*0.1)/260)**2));
@@ -820,10 +832,10 @@ function poolBuild(){
   if(st.view!=='pool')return;
   if(!hasT()){$('poolLbl').textContent='The 3D engine did not load. Check your connection and reload.';return}
   poolInit();const b=BREAKS.find(q=>q.id===st.bid),m=model(b);const dm=m.dom;
-  const T=dm&&dm.Hb>0?dm.T:10,H0=dm&&dm.Hb>0?Math.max(dm.H0,0.05):0.05,dir=dm?dm.dir:b.face;
+  const T=dm&&dm.Hb>0?dm.T:10,H0=dm&&dm.Hb>0?Math.max(dm.H0,m.Hb*0.6,0.05):0.05,dir=dm?dm.dir:b.face;
   const key=[b.id,T.toFixed(1),H0.toFixed(2),Math.round(dir),m.tide.toFixed(2),m.xi.toFixed(2)].join('|');if(P3.key===key)return;P3.key=key;
-  const LX=b.prof==='jetty'?260:b.prof==='bigreef'?1100:700,LY=b.prof==='bigreef'?1200:900;
-  const w=2*Math.PI/T,th0=clamp(adiff(dir,b.face),-70,70)*D2R,k0=w*w/G,kyc=k0*Math.sin(th0),cg0=G/(2*w);
+  const LX=b.grid?820:b.prof==='jetty'?260:b.prof==='bigreef'?1100:700,LY=b.grid?1100:b.prof==='bigreef'?1200:900;
+  const w=2*Math.PI/T,th0=clamp(adiff(dir,b.face),-55,55)*D2R,k0=w*w/G,kyc=k0*Math.sin(th0),cg0=G/(2*w);
   const N=PNX*PNY,hA=new Float32Array(N),phA=new Float32Array(N),aA=new Float32Array(N),qA=new Float32Array(N),fA=new Float32Array(N),kxA=new Float32Array(N),kyA=new Float32Array(N);
   const tideOff=m.tide-0.85;let xBreak=0,yPeak=0,best=-1;
   const shoreA=new Float32Array(PNY);
@@ -973,7 +985,7 @@ function drawEvap(t){
 
 /* ---------- loop ---------- */
 function frame(t){if(st.tab==='pac')drawPac(t);else drawCa(t);if(st.view==='beach')drawBeach(t);if(st.view==='pool')poolFrame(t);if(st.learn){if(st.lt==='rise')drawX(t);else if(st.lt==='cor')globeFrame(t);else drawEvap(t)}if(!RM)requestAnimationFrame(frame)}
-window.__swl={BREAKS,exposure};loadPreset('winter');setTab('pac');syncCtl();
+window.__swl={BREAKS,exposure,get P3(){return P3},gElev,bedDepth,model};loadPreset('winter');setTab('pac');syncCtl();
 const ro=new ResizeObserver(()=>{renderBreak();if(RM)frame(0)});ro.observe(document.body);
 requestAnimationFrame(frame);
 if(RM){setInterval(()=>frame(performance.now()),500)}
