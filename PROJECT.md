@@ -14,6 +14,7 @@ One home for the project. Any chat or Claude Code session should start here.
 - `src/template.html` is the app. `python3 build.py` inlines `src/coast.json`, `src/world.json` and `src/bathy.json` into `index.html`. Never edit `index.html` by hand.
 - `breakview.js` is the detailed 3D break engine (Wave 3D tab, Wave shape tab, Close-up and In the curl cameras). The page loads it with a plain `<script>` tag.
 - `coned_rincon.json` is the USGS CoNED seafloor and land for Rincon, loaded by `breakview.js`.
+- `flowgl.js` draws the animated wind and swell particles on both maps using the graphics card (technique adapted from mapbox/webgl-wind, ISC license). The California map has a Swell / Wind / Off switch. If WebGL is unavailable or reduced motion is on, the page falls back to the older drawing.
 - `tools/bathy_bluetopo.py` builds `src/bathy.json` (NOAA BlueTopo depths for Santa Barbara and Ventura breaks).
 - `tools/coned_rincon.py` builds `coned_rincon.json`.
 

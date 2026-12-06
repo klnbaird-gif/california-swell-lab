@@ -111,10 +111,11 @@ footer li{margin:4px 0}
       <span><i style="background:var(--coral)"></i>Fetch aimed at California</span>
       <span><i style="background:#7a4fd6"></i>Jet stream (250 hPa)</span>
       <span><i style="background:var(--ink);opacity:.5"></i>Isobars every 4 hPa</span>
+      <span><i style="background:#fff"></i>Surface wind, animated</span>
       <span>Drag an L or H to move it. Tap one to edit it.</span>
     </div>
     <div class="legend" id="legCa" hidden>
-      <span><i style="background:#fff"></i>Swell flow</span>
+      <span class="seg" role="group" aria-label="Animated flow"><button id="flSwell" aria-pressed="true">Swell</button><button id="flWind" aria-pressed="false">Wind</button><button id="flOff" aria-pressed="false">Off</button></span>
       <span><i style="background:linear-gradient(90deg,#1e3a8a,#41b6c4,#7fcd6b,#fee08b,#d7301f,#7a0177)"></i>Wave height. Islands and points cast shadows.</span>
       <span>Dots are colored by modeled wave height. Tap a dot to open the break. Drag to pan, scroll or use + and − to zoom.</span>
     </div>
@@ -268,6 +269,7 @@ footer li{margin:4px 0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="breakview.js"></script>
+<script src="flowgl.js"></script>
 <script>
 {
 const COAST=__COAST__;
@@ -340,7 +342,7 @@ const PRESETS={
  cutoff:{sys:[{t:'L',lat:33,lon:-127,p:990,r:650},{t:'H',lat:41,lon:-148,p:1027,r:1500}],jet:{lat:46,amp:13,tr:-131,sp:50},sh:0.5},
  summer:{sys:[{t:'H',lat:38,lon:-146,p:1033,r:1900},{t:'L',lat:56,lon:-152,p:1003,r:900}],jet:{lat:52,amp:4,tr:-160,sp:35},sh:1.2}
 };
-const st={mode:'sim',tab:'pac',learn:false,bid:'rin',region:'sbv',flux:null,sys:[],jet:{},dur:36,hour:0,sel:0,sh:0,man:false,mH:1.6,mT:15,mD:285,tH:new Date().getHours(),wS:3,wD:80,view:'pool',live:null,gOK:false,trains:[]};
+const st={mode:'sim',tab:'pac',learn:false,bid:'rin',region:'sbv',flux:null,sys:[],jet:{},dur:36,hour:0,sel:0,sh:0,man:false,mH:1.6,mT:15,mD:285,tH:new Date().getHours(),wS:3,wD:80,view:'pool',flow:'swell',live:null,gOK:false,trains:[]};
 try{const s=JSON.parse(localStorage.getItem('swlab')||'{}');if(s.region)st.region=s.region;if(s.bid)st.bid=s.bid}catch(e){}
 function loadPreset(k){const p=PRESETS[k];st.sys=p.sys.map(s=>({...s}));st.jet={...p.jet};st.sh=p.sh;st.hour=0;st.sel=0;syncCtl();recompute()}
 
@@ -430,6 +432,10 @@ const colH=ft=>ft<1?'#9fb6bf':ft<3?'#4fb3a0':ft<5?'#2f8fd6':ft<8?'#7a4fd6':ft<12
 const pac=$('pac');let pacT=null;
 function pacProj(W,H){const kx=Math.cos(40*D2R);const sx=W/((PB.e-PB.w)*kx),sy=H/(PB.n-PB.s);const s=Math.min(sx,sy);const ox=(W-(PB.e-PB.w)*kx*s)/2,oy=(H-(PB.n-PB.s)*s)/2;
   return{p:(lon,lat)=>[ox+(lon-PB.w)*kx*s,oy+(PB.n-lat)*s],inv:(x,y)=>[PB.w+(x-ox)/(kx*s),PB.n-(y-oy)/s],s}}
+/* GPU flow layers (flowgl.js) */
+const FL={ok:null,t:{}};
+function flowLayer(k){if(RM||FL.ok===false)return null;if(!window.FlowGL){FL.ok=false;return null}if(!FL[k]){FL[k]=FlowGL.create();if(!FL[k]){FL.ok=false;return null}FL.ok=true}if(FL[k].lost)return null;return FL[k]}
+function flowDt(k,t){const p=FL.t[k];FL.t[k]=t;return p==null||t-p>200?1:(t-p)/16.67}
 let particles=[];const pacImg={};
 function drawPac(t){
   const [x,W,H]=fit(pac);const pr=pacProj(W,H);pacT=pr;const p=pr.p;
@@ -456,11 +462,16 @@ function drawPac(t){
   x.globalAlpha=1;
   // great circle to strongest train
   for(const tr of st.trains.filter(t=>t.eta!=null)){x.setLineDash([4,5]);x.strokeStyle=coral;x.lineWidth=1.2;x.beginPath();for(let k=0;k<=60;k++){const [la,lo]=dest(REF[0],REF[1],tr.dir,k*80);if(lo<PB.w)break;const [a,b2]=p(lo,la);k?x.lineTo(a,b2):x.moveTo(a,b2)}x.stroke();x.setLineDash([])}
-  // wind arrows
+  // wind: animated GPU particles, or arrows as a fallback
+  const gp=flowLayer('pac');
+  if(gp){gp.setView(W,H,devicePixelRatio,W+'x'+H,28);const nx=Math.ceil(W/8),ny=Math.ceil(H/8);let ck=0;for(let k=0;k<U.length;k+=29)ck+=U[k]*1.3+V[k]*0.7;
+    gp.setField(nx,ny,(i,j)=>{const [lon,lat]=pr.inv((i+0.5)*W/nx,(j+0.5)*H/ny);if(lon<PB.w||lon>PB.e||lat<PB.s||lat>PB.n)return null;const [u,v]=windAt(lon,lat);return[u*0.07,-v*0.07,clamp(Math.hypot(u,v)/18,0.12,1),1]},ck.toFixed(3)+'|'+nx+'x'+ny,2.6);
+    gp.step(flowDt('pac',t),{r:1,g:1,b:1,a:0.9,fade:0.95,size:1.3});x.drawImage(gp.canvas,0,0,W,H)}
+  else{
   x.strokeStyle=ink;x.globalAlpha=.55;x.lineWidth=1.1;
   for(let j=2;j<NY;j+=4)for(let i=2;i<NX;i+=4){const k=j*NX+i,u=U[k],v=V[k],m=Math.hypot(u,v);if(m<3)continue;const [a,b2]=p(PB.w+i,PB.s+j);const L=clamp(m*0.9,4,20),ux=u/m,vy=-v/m;
     x.beginPath();x.moveTo(a-ux*L/2,b2-vy*L/2);x.lineTo(a+ux*L/2,b2+vy*L/2);x.lineTo(a+ux*L/2-ux*4-vy*3,b2+vy*L/2-vy*4+ux*3);x.stroke()}
-  x.globalAlpha=1;
+  x.globalAlpha=1}
   // land
   x.fillStyle=land;x.strokeStyle=edge;x.lineWidth=1;for(const r of COAST.pac){x.beginPath();r.forEach((q,i)=>{const [a,b2]=p(q[0],q[1]);i?x.lineTo(a,b2):x.moveTo(a,b2)});x.closePath();x.fill();x.stroke()}
   // jet
@@ -470,7 +481,7 @@ function drawPac(t){
     const ph=(t/1000*st.jet.sp/40)%10;x.fillStyle='#7a4fd6';for(let lon=PB.w+ph;lon<PB.e;lon+=10){const [a,b2]=p(lon,jetLat(lon)),[c,d]=p(lon+0.5,jetLat(lon+0.5));const an=Math.atan2(d-b2,c-a);x.save();x.translate(a,b2);x.rotate(an);x.beginPath();x.moveTo(7,0);x.lineTo(-5,-5);x.lineTo(-5,5);x.fill();x.restore()}}
   x.globalAlpha=1;
   // learning particles
-  if(st.learn){if(particles.length<500)for(let n=0;n<20;n++)particles.push({lon:PB.w+Math.random()*80,lat:PB.s+Math.random()*48,a:Math.random()*120});
+  if(st.learn&&!gp){if(particles.length<500)for(let n=0;n<20;n++)particles.push({lon:PB.w+Math.random()*80,lat:PB.s+Math.random()*48,a:Math.random()*120});
     x.fillStyle=ink;for(const q of particles){const [u,v]=windAt(q.lon,q.lat);if(!RM){q.lon+=u*0.0025/Math.cos(q.lat*D2R);q.lat+=v*0.0025}q.a++;const [a,b2]=p(q.lon,q.lat);x.globalAlpha=Math.min(0.7,Math.hypot(u,v)/25)*Math.sin(Math.min(q.a,150)/150*Math.PI);x.fillRect(a,b2,2,2)}
     particles=particles.filter(q=>q.a<150&&q.lon>PB.w&&q.lon<PB.e&&q.lat>PB.s&&q.lat<PB.n);x.globalAlpha=1}
   // systems
@@ -527,7 +538,21 @@ function drawCa(t){
     const S=GRIDS.sbv;
     const draw=(k,cut)=>{const im=fieldImg(k,tr,cut);const g=GRIDS[k];const [a,b2]=p(g.w-g.d/2,g.n+g.d/2),[c,d]=p(g.e+g.d/2,g.s-g.d/2);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,a,b2,c-a,d-b2)};
     draw('all',st.region==='sbv'?S:null);if(st.region==='sbv')draw('sbv',null);
-    // animated swell flow
+  }
+  // animated flow: swell lines or local wind (GPU), 2D fallback for swell
+  const gc=st.flow==='off'?null:flowLayer('ca');
+  if(gc){const vk=[W,H,cav.cx.toFixed(4),cav.cy.toFixed(4),cav.s.toFixed(1),st.region,st.flow].join('|');gc.setView(W,H,devicePixelRatio,vk,st.flow==='wind'?120:220);
+    const nx=Math.ceil(W/5),ny=Math.ceil(H/5),at=(i,j)=>pr.inv((i+0.5)*W/nx,(j+0.5)*H/ny);let ok=false;
+    if(st.flow==='swell'&&tr.length){ok=true;const ang=(dm.dir+180)*D2R,ax=Math.sin(ang),ay=-Math.cos(ang),base=0.6+dm.T/12;
+      gc.setField(nx,ny,(i,j)=>{const [lon,lat]=at(i,j),v=fieldAt(lon,lat,tr);if(v==null)return null;const sp=base*(0.5+Math.min(v,4)/4);return[ax*sp,ay*sp,clamp(v/1.2,0.2,1),1]},
+        vk+'|'+tr.map(q=>q.H.toFixed(2)+'/'+Math.round(q.dir)+'/'+Math.round(q.T)).join(','),3.2);
+      gc.step(flowDt('ca',t),{r:1,g:1,b:1,a:0.7,fade:0.975,size:1.5,drop:0.003})}
+    else if(st.flow==='wind'){ok=true;const ws=BREAKS.map(b=>{const w=windFor(b),r=w.d*D2R;return{lon:b.lon,lat:b.lat,u:-w.s*Math.sin(r),v:-w.s*Math.cos(r)}});
+      gc.setField(nx,ny,(i,j)=>{const [lon,lat]=at(i,j);let su=0,sv=0,sw=0;for(const q of ws){const dx=(lon-q.lon)*0.83,dy=lat-q.lat,w=1/(dx*dx+dy*dy+0.01);su+=q.u*w;sv+=q.v*w;sw+=w}su/=sw;sv/=sw;
+        return[su*0.18,-sv*0.18,clamp(Math.hypot(su,sv)/8,0.25,1),1]},vk+'|'+ws.map(q=>q.u.toFixed(1)+','+q.v.toFixed(1)).join(';'),3.2);
+      gc.step(flowDt('ca',t),{r:1,g:0.88,b:0.55,a:0.8,fade:0.965,size:1.5,drop:0.003})}
+    if(ok)x.drawImage(gc.canvas,0,0,W,H)}
+  else if(st.flow==='swell'&&tr.length){
     const ang=(dm.dir+180)*D2R,ax=Math.sin(ang),ay=-Math.cos(ang);
     if(flow.length<700)for(let n=0;n<30;n++)flow.push({x:Math.random()*W,y:Math.random()*H,a:0,l:60+Math.random()*80});
     x.lineCap='round';
@@ -810,6 +835,7 @@ function gUpdate(){if(!gmap)return;gLines.forEach(l=>l.setMap(null));gLines=[];c
 const setView=v=>{st.view=v;['Pool','Shape','Beach','Sat','Sv'].forEach(k=>$('v'+k).setAttribute('aria-pressed',('v'+k)===({pool:'vPool',shape:'vShape',beach:'vBeach',sat:'vSat',sv:'vSv'})[v]));
   $('beachFig').hidden=v!=='beach';$('poolFig').hidden=v!=='pool';$('poolNote').hidden=v!=='pool'&&v!=='shape';$('shapeFig').hidden=v!=='shape';if(v==='pool'||v==='shape')poolBuild();$('satFig').hidden=v!=='sat'||!st.gOK;$('svFig').hidden=v!=='sv'||!st.gOK;
   if(v==='sat'||v==='sv'){if(st.gOK){$('gKeyBox').hidden=true;gShow(v)}else if(inClaude){$('gKeyBox').hidden=true;gNote('Google imagery is blocked inside Claude. Open https://klnbaird-gif.github.io/california-swell-lab/ in Safari, then add your Google Maps key here.')}else{$('gKeyBox').hidden=false;gNote('Satellite and Street View use Google Maps, which needs your own API key.')}}else{$('gKeyBox').hidden=true;gNote('')}};
+const setFlow=k=>{st.flow=k;for(const [id,v] of[['flSwell','swell'],['flWind','wind'],['flOff','off']])$(id).setAttribute('aria-pressed',k===v)};$('flSwell').onclick=()=>setFlow('swell');$('flWind').onclick=()=>setFlow('wind');$('flOff').onclick=()=>setFlow('off');
 $('vBeach').onclick=()=>setView('beach');$('gOpen').onclick=()=>{setView('sat');($('gKeyBox').hidden?$('gNote'):$('gKeyBox')).scrollIntoView({behavior:'smooth',block:'center'});if(!$('gKeyBox').hidden)$('gKey').focus()};$('vPool').onclick=()=>setView('pool');$('vShape').onclick=()=>setView('shape');$('shEx').onclick=e=>{const on=e.target.classList.toggle('on');if(window.BreakView)BreakView.setExaggeration(on?2:1)};$('shSlow').onclick=e=>{const on=e.target.classList.toggle('on');if(window.BreakView)BreakView.setSlow(on)};$('vSat').onclick=()=>setView('sat');$('vSv').onclick=()=>setView('sv');
 
 const WORLD=__WORLD__;
