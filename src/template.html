@@ -61,6 +61,10 @@ select,.btn{font:600 15px Archivo,sans-serif;min-height:44px;border-radius:10px;
 .rate .sc{font-size:14px;color:var(--mute)}
 .rate .fx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
 .rate .fx div{font-size:12px;color:var(--mute)}.rate .fx span{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:3px;overflow:hidden}.rate .fx span i{display:block;height:100%}
+.mdl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.mdl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}.mdl select{width:100%}
+.days{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-direction:column;gap:4px}
+.days li{display:grid;grid-template-columns:92px 64px 1fr;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:13px;cursor:pointer;border:1px solid transparent}
+.days li.on{border-color:var(--ink)}.days li b{font-size:14px}.days li .p{padding:2px 8px;border-radius:999px;color:#071018;font-weight:800;text-align:center;font-size:12px}.days li .s{color:var(--mute)}.days li.nd{opacity:.55;cursor:default}
 .rl{display:inline-flex;gap:4px 10px;flex-wrap:wrap;align-items:center}.rl i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
 .kv div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute)}
@@ -179,9 +183,19 @@ details.al.sev4,details.al.sev3{border-left-color:#ff3b3b}details.al.sev2{border
     <span class="shape" id="shape">–</span>
     <p class="note" id="shapeWhy" style="margin-top:8px"></p>
     <div class="kv" id="kv"></div>
-    <h3>Best times</h3>
-    <div class="fig" style="height:74px;background:var(--card)"><canvas id="fcs" aria-label="Rating for each hour, today and tomorrow. Tap an hour to see it."></canvas></div>
-    <ul class="trains" id="best"></ul>
+    <h3>Forecast</h3>
+    <div class="mdl" id="mdlRow">
+      <label>Wave model<select id="wm"></select></label>
+      <label>Wind model<select id="am"></select></label>
+    </div>
+    <ul class="days" id="best"></ul>
+    <div class="fig" style="height:74px;background:var(--card)"><canvas id="fcs" aria-label="Rating for each hour of the selected day and the next. Tap an hour to see it."></canvas></div>
+    <p class="note" id="fxNote"></p>
+    <div id="cmpBox">
+      <h3>Models compared</h3>
+      <div class="fig" style="height:160px;background:var(--card)"><canvas id="mcmp" aria-label="Biggest daytime surf at this spot from each wave model"></canvas></div>
+      <p class="note" id="cmpNote"></p>
+    </div>
     <h3>This spot's windows</h3>
     <div class="kv" id="wins"></div>
     <table class="cdip" id="cdip"></table>
@@ -379,15 +393,37 @@ function daylight(lat,lon,dayOff){const n=new Date();n.setDate(n.getDate()+dayOf
   const tz=-n.getTimezoneOffset()/60,noon=12-lon/15+tz+0.1;return[noon-ha,noon+ha]}
 /* simulated forecast: your wind setting held steady (only the tide changes hour to hour) */
 function simWind(){return{s:st.wS,d:st.wD}}
-function forecast(b){const now=new Date().getHours(),out=[];const hasLive=st.mode==='live'&&st.live?.swH?.[b.id];
-  for(let h=0;h<48;h++){const w=st.mode==='live'&&st.live?.windH?.[b.id]?.[h]?st.live.windH[b.id][h]:st.mode==='live'&&st.live?.wind?.[b.id]?st.live.wind[b.id]:simWind(b,h);
-    const tr=st.man?null:hasLive&&st.live.swH[b.id][h]?st.live.swH[b.id][h]:null;
-    const m=model(b,{h,w,tr});out.push({h,past:h<now,m,r:rate(b,m)})}return out}
-function bestTimes(b,fc){const res=[];for(const day of[0,1]){const [sr,ss]=daylight(b.lat,b.lon,day);
-    const hrs=fc.filter(f=>!f.past&&f.h>=day*24+Math.ceil(sr)&&f.h<=day*24+Math.floor(ss));if(!hrs.length)continue;
+/* ---------- multi-model forecast (Open-Meteo, CC BY 4.0) ---------- */
+const WMOD=[{id:'ecmwf_wam',n:'ECMWF WAM (all waves)',sw:0},{id:'ncep_gfswave016',n:'NOAA GFS Wave',sw:3},{id:'meteofrance_wave',n:'Météo-France MFWAM',sw:2},{id:'dwd_gwam',n:'DWD GWAM',sw:1}];
+const AMOD=[{id:'gfs_seamless',n:'NOAA GFS'},{id:'ecmwf_ifs025',n:'ECMWF IFS'},{id:'ecmwf_aifs025_single',n:'ECMWF AIFS (AI model)'},{id:'gem_seamless',n:'Canada GEM'},{id:'icon_seamless',n:'DWD ICON'},{id:'ncep_hrrr_conus',n:'NOAA HRRR (high-res, 2 days)'}];
+const MCOL={ncep_gfswave016:'#5b95ff',ecmwf_wam:'#3ccf91',meteofrance_wave:'#ff8a35',dwd_gwam:'#b07cff'};
+let FX=null;
+const wvars=m=>{const n=WMOD.find(q=>q.id===m).sw;if(!n)return['wave_height','wave_peak_period','wave_direction'];const v=[];for(const p of['swell_wave','secondary_swell_wave','tertiary_swell_wave'].slice(0,n))v.push(p+'_height',p+'_period',p+'_direction');return v};
+const fxLive=()=>st.mode==='live'&&FX;
+function fxOff(){const t=new Date(FX.t0),mid=new Date();mid.setHours(0,0,0,0);return Math.round((mid-t)/36e5)}
+function fxGet(a,h,circ){if(!a)return null;const x=(h+FX.off)/FX.dt,i=Math.floor(x),f=x-i,p=a[i],q=a[i+1];if(p==null)return null;if(f<1e-6||q==null)return f<1e-6?p:null;if(circ){const d=((q-p+540)%360)-180;return(p+d*f+360)%360}return p+(q-p)*f}
+function fxLen(a){let k=a.length-1;while(k>=0&&a[k]==null)k--;return(k+1)*FX.dt-FX.off}
+function fxWave(m,id,h){const d=FX?.w?.[m]?.[id];if(!d)return null;const n=WMOD.find(q=>q.id===m),out=[];
+  for(let k=0;k<d.length;k+=3){const H=fxGet(d[k],h),T=fxGet(d[k+1],h),D=fxGet(d[k+2],h,1);if(k===0&&H==null)return null;if(H==null||T==null||D==null||H<5)continue;
+    out.push({H:H/100,T:T/10,dir:D,src:n.n+(n.sw?(k?' · swell '+(k/3+1):' · primary swell'):' · total waves')})}return out}
+function fxWind(m,id,h){for(const mm of[m,'gfs_seamless']){const d=FX?.a?.[mm]?.[id];if(!d)continue;const s=fxGet(d[0],h),dd=fxGet(d[1],h,1);if(s!=null&&dd!=null)return{s:s/10,d:dd,fb:mm!==m}}return null}
+const TC=[12.4206,12,23.9345,25.8193];const tfit={};
+function fitTide(id){const a=FX.sea[id];const rows=[],y=[];a.forEach((v,i)=>{if(v==null)return;const t=i*FX.dt;const r=[1];for(const P of TC){r.push(Math.cos(2*Math.PI*t/P),Math.sin(2*Math.PI*t/P))}rows.push(r);y.push(v/100)});
+  const n=9,A=Array.from({length:n},()=>new Array(n+1).fill(0));rows.forEach((r,k)=>{for(let i=0;i<n;i++){for(let j=0;j<n;j++)A[i][j]+=r[i]*r[j];A[i][n]+=r[i]*y[k]}});for(let i=0;i<n;i++)A[i][i]+=1e-3;
+  for(let i=0;i<n;i++){let mx=i;for(let k=i+1;k<n;k++)if(Math.abs(A[k][i])>Math.abs(A[mx][i]))mx=k;[A[i],A[mx]]=[A[mx],A[i]];for(let k=0;k<n;k++){if(k===i)continue;const f=A[k][i]/A[i][i];for(let j=i;j<=n;j++)A[k][j]-=f*A[i][j]}}
+  const c=A.map((r,i)=>r[n]/r[i]);return t=>{let v=c[0];TC.forEach((P,k)=>{v+=c[1+2*k]*Math.cos(2*Math.PI*t/P)+c[2+2*k]*Math.sin(2*Math.PI*t/P)});return v}}
+function fxSea(id,h){const v=fxGet(FX.sea[id],h);if(v!=null)return v/100;if(!FX.sea[id]||FX.sea[id].every(q=>q==null))return null;const f=tfit[id]||(tfit[id]=fitTide(id));return f(h+FX.off)}
+function fxHours(){if(!fxLive())return 48;const a=FX.w[st.wm]?.[BREAKS[0].id]?.[0];return clamp(Math.floor(a?fxLen(a):48),24,16*24)}
+function dayName(d){if(d===0)return'Today';if(d===1)return'Tomorrow';const t=new Date();t.setDate(t.getDate()+d);return t.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+function forecast(b){const now=new Date().getHours(),out=[],N=fxHours();
+  for(let h=0;h<N;h++){const live=fxLive();const tr=st.man||!live?null:fxWave(st.wm,b.id,h);
+    if(live&&!st.man&&!tr){out.push({h,past:h<now,none:true});continue}
+    const m=model(b,{h,tr:tr||undefined});out.push({h,past:h<now,m,r:rate(b,m)})}return out}
+function bestTimes(b,fc){const res=[];const days=Math.ceil(fc.length/24);for(let day=0;day<days;day++){const [sr,ss]=daylight(b.lat,b.lon,day);
+    const hrs=fc.filter(f=>!f.none&&!f.past&&f.h>=day*24+Math.ceil(sr)&&f.h<=day*24+Math.floor(ss));if(!hrs.length){if(fc.some(f=>f.none&&Math.floor(f.h/24)===day))res.push({day,none:true});continue}
     const top=Math.max(...hrs.map(f=>f.r.score));const best=hrs.find(f=>f.r.score===top);let a=best.h,z=best.h;
     const ok=h=>{const f=hrs.find(q=>q.h===h);return f&&f.r.score>=top-6&&f.r.i===best.r.i};while(ok(a-1))a--;while(ok(z+1))z++;
-    res.push({day,a,z,r:best.r,m:best.m})}return res}
+    const sz=hrs.map(f=>f.m.Hb*M2F);res.push({day,a,z,r:best.r,m:best.m,lo:Math.min(...sz),hi:Math.max(...sz)})}return res}
 const PROFN={beach:'Sandy beach',point:'Point break',reef:'Reef',bigreef:'Outer reef, big-wave',canyon:'Beach above a submarine canyon',jetty:'Jetty wedge shorebreak'};
 
 /* ---------- coastline geometry & swell windows ---------- */
@@ -416,7 +452,7 @@ const PRESETS={
  cutoff:{sys:[{t:'L',lat:33,lon:-127,p:990,r:650},{t:'H',lat:41,lon:-148,p:1027,r:1500}],jet:{lat:46,amp:13,tr:-131,sp:50},sh:0.5},
  summer:{sys:[{t:'H',lat:38,lon:-146,p:1033,r:1900},{t:'L',lat:56,lon:-152,p:1003,r:900}],jet:{lat:52,amp:4,tr:-160,sp:35},sh:1.2}
 };
-const st={mode:'sim',tab:'pac',learn:false,bid:'rin',region:'sbv',flux:null,sys:[],jet:{},dur:36,hour:0,sel:0,sh:0,man:false,mH:1.6,mT:15,mD:285,tH:new Date().getHours(),wS:3,wD:80,view:'pool',flow:'swell',live:null,gOK:false,trains:[]};
+const st={mode:'sim',tab:'pac',learn:false,bid:'rin',region:'sbv',flux:null,sys:[],jet:{},dur:36,hour:0,sel:0,sh:0,man:false,mH:1.6,mT:15,mD:285,tH:new Date().getHours(),wS:3,wD:80,view:'pool',flow:'swell',wm:'ecmwf_wam',am:'gfs_seamless',live:null,gOK:false,trains:[]};
 try{const s=JSON.parse(localStorage.getItem('swlab')||'{}');if(s.region)st.region=s.region;if(s.bid)st.bid=s.bid}catch(e){}
 function loadPreset(k){const p=PRESETS[k];st.sys=p.sys.map(s=>({...s}));st.jet={...p.jet};st.sh=p.sh;st.hour=0;st.sel=0;syncCtl();recompute()}
 
@@ -476,9 +512,9 @@ function computeTrains(){
 /* ---------- break model ---------- */
 const L0=T=>G*T*T/(2*Math.PI);
 const tideSim=h=>0.85+0.52*Math.cos(2*Math.PI*h/12.42-1.1)+0.32*Math.cos(2*Math.PI*h/23.93-0.5)+0.2*Math.cos(2*Math.PI*h/12-1.9);
-function tideAt(b,h){const lv=st.mode==='live'&&st.live?.sea?.[b.id];if(lv&&lv[h]!=null)return lv[h]+0.85;return tideSim(h)}
-function trainsFor(b,h=st.tH){if(st.man)return[{H:st.mH,T:st.mT,dir:st.mD,src:'Your input'}];const hv=st.mode==='live'&&st.live?.swH?.[b.id]?.[h];if(hv)return hv;if(st.mode==='live'&&st.live?.sw?.[b.id])return st.live.sw[b.id];return st.trains}
-function windFor(b,h=st.tH){const hw=st.mode==='live'&&st.live?.windH?.[b.id]?.[h];if(hw)return hw;const lw=st.mode==='live'&&st.live?.wind?.[b.id];return lw?lw:{s:st.wS,d:st.wD}}
+function tideAt(b,h){if(fxLive()){const v=fxSea(b.id,h);if(v!=null)return v+0.85}return tideSim(h)}
+function trainsFor(b,h=st.tH){if(st.man)return[{H:st.mH,T:st.mT,dir:st.mD,src:'Your input'}];if(fxLive()){const t=fxWave(st.wm,b.id,h)||fxWave('ncep_gfswave016',b.id,h);if(t)return t}return st.trains}
+function windFor(b,h=st.tH){if(fxLive()){const w=fxWind(st.am,b.id,h);if(w)return w}return{s:st.wS,d:st.wD}}
 function model(b,o={}){
   const h=o.h??st.tH,tr=o.tr||trainsFor(b,h),tide=tideAt(b,h),w=o.w||windFor(b,h);let e2=0,dom=null;
   const parts=tr.map(t=>{const d=adiff(t.dir,b.face),E=exposure(b,t.dir,t.T),Kr=Math.abs(d)<(b.prof==='point'?115:95)?Math.max(b.prof==='point'?0.55:0,Math.sqrt(Math.max(Math.cos(d*D2R),0.12))):0;
@@ -606,7 +642,7 @@ function drawCa(t){
   x.fillStyle=css('--sea');x.fillRect(0,0,W,H);
   const ref=BREAKS.find(b=>b.id===st.bid),m=model(ref),dom=m.dom||{dir:285,T:12};
   // smooth significant wave height field (CDIP nowcast style)
-  const gk=st.region,gd=GRIDS[gk].d,tr=(st.man?[{H:st.mH,T:st.mT,dir:st.mD}]:st.mode==='live'&&st.live?.sw?.[ref.id]?st.live.sw[ref.id]:st.trains);
+  const gk=st.region,gd=GRIDS[gk].d,tr=trainsFor(ref);
   const dm=tr.length?tr.reduce((a,b)=>b.H>a.H?b:a):{H:0,T:10,dir:285};
   if(tr.length){
     const S=GRIDS.sbv;
@@ -752,22 +788,39 @@ function drawRose(){
 }
 
 /* Forecast strip */
-function drawFcs(){const c=$('fcs');if(!c||!st.fc)return;const [x,W,H]=fit(c);const b=BREAKS.find(q=>q.id===st.bid),bw=(W-16)/48;
-  for(const d of[0,1]){const [sr,ss]=daylight(b.lat,b.lon,d);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(8+bw*d*24,6,bw*sr,H-28);x.fillRect(8+bw*(d*24+ss),6,bw*(24-ss),H-28)}
-  for(const f of st.fc){const hgt=(H-30)*(0.25+0.75*f.r.score/100);x.globalAlpha=f.past?0.3:1;x.fillStyle=f.r.col;x.fillRect(8+bw*f.h+0.5,H-22-hgt,Math.max(1,bw-1),hgt)}
-  x.globalAlpha=1;x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(8+bw*(st.tH+0.5),4);x.lineTo(8+bw*(st.tH+0.5),H-20);x.stroke();
+function drawFcs(){const c=$('fcs');if(!c||!st.fc)return;const [x,W,H]=fit(c);const b=BREAKS.find(q=>q.id===st.bid),bw=(W-16)/48,d0=Math.floor(st.tH/24);
+  for(const k of[0,1]){const [sr,ss]=daylight(b.lat,b.lon,d0+k);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(8+bw*k*24,6,bw*sr,H-28);x.fillRect(8+bw*(k*24+ss),6,bw*(24-ss),H-28)}
+  for(const f0 of st.fc){const f={...f0,h:f0.h-d0*24};if(f.h<0||f.h>=48||f0.none)continue;const hgt=(H-30)*(0.25+0.75*f.r.score/100);x.globalAlpha=f.past?0.3:1;x.fillStyle=f.r.col;x.fillRect(8+bw*f.h+0.5,H-22-hgt,Math.max(1,bw-1),hgt)}
+  x.globalAlpha=1;x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(8+bw*(st.tH-d0*24+0.5),4);x.lineTo(8+bw*(st.tH-d0*24+0.5),H-20);x.stroke();
   x.fillStyle=css('--mute');x.font='500 12px Archivo,sans-serif';x.textAlign='center';x.textBaseline='alphabetic';for(const h of[12,18,36,42])x.fillText(h%24===12?'noon':'6 pm',8+bw*h,H-5);
-  x.textAlign='left';x.fillText('Today',8,H-5);x.fillText('Tomorrow',8+bw*24+2,H-5)}
-$('fcs').addEventListener('click',e=>{const r=$('fcs').getBoundingClientRect(),h=clamp(Math.floor((e.clientX-r.left-8)/((r.width-16)/48)),0,47);st.tH=h;syncCtl();renderBreak()});
+  x.textAlign='left';x.fillText(dayName(d0).split(',')[0],8,H-5);x.fillText(dayName(d0+1).split(',')[0],8+bw*24+2,H-5)}
+$('fcs').addEventListener('click',e=>{const r=$('fcs').getBoundingClientRect(),d0=Math.floor(st.tH/24)*24,h=clamp(d0+Math.floor((e.clientX-r.left-8)/((r.width-16)/48)),0,fxHours()-1);st.tH=h;syncCtl();renderBreak()});
+$('best').addEventListener('click',e=>{const li=e.target.closest('li[data-h]');if(!li)return;st.tH=+li.dataset.h;syncCtl();renderBreak()});
+$('wm').innerHTML=WMOD.map(m=>`<option value="${m.id}">${m.n}</option>`).join('');$('am').innerHTML=AMOD.map(m=>`<option value="${m.id}">${m.n}</option>`).join('');
+try{const sv=JSON.parse(localStorage.getItem('swlabModels')||'{}');if(WMOD.some(m=>m.id===sv.wm))st.wm=sv.wm;if(AMOD.some(m=>m.id===sv.am))st.am=sv.am}catch(e){}
+$('wm').value=st.wm;$('am').value=st.am;
+const saveM=()=>{try{localStorage.setItem('swlabModels',JSON.stringify({wm:st.wm,am:st.am}))}catch(e){}};
+$('wm').onchange=async e=>{st.wm=e.target.value;saveM();await fxEnsure();st.tH=Math.min(st.tH,fxHours()-1);syncCtl();recompute()};
+$('am').onchange=async e=>{st.am=e.target.value;saveM();await fxEnsure();syncCtl();recompute()};
+/* model comparison: biggest daylight surf per day from each wave model */
+function drawCmp(b){const c=$('mcmp');const [x,W,H]=fit(c);const days=16,L=34,R=8,T=10,B=22;const ser=[];let mx=1;
+  for(const m of WMOD){const pts=[];for(let d=0;d<days;d++){const [sr,ss]=daylight(b.lat,b.lon,d);let best=null;for(let h=d*24+Math.ceil(sr);h<=d*24+Math.floor(ss);h+=2){const tr=fxWave(m.id,b.id,h);if(!tr)continue;const v=model(b,{h,tr}).Hb*M2F;if(best==null||v>best)best=v}pts.push(best);if(best!=null)mx=Math.max(mx,best)}ser.push({m,pts})}
+  mx=Math.ceil(mx/2)*2;const sx=d=>L+(W-L-R)*d/(days-1),sy=v=>T+(H-T-B)*(1-v/mx);
+  x.strokeStyle=css('--line');x.fillStyle=css('--mute');x.font='500 11px Archivo,sans-serif';x.lineWidth=1;x.textAlign='right';x.textBaseline='middle';
+  for(let v=0;v<=mx;v+=mx/2){x.beginPath();x.moveTo(L,sy(v));x.lineTo(W-R,sy(v));x.stroke();x.fillText(v+' ft',L-4,sy(v))}
+  x.textAlign='center';x.textBaseline='alphabetic';for(let d=0;d<=12;d+=3)x.fillText(d===0?'Today':dayName(d).split(',')[0],sx(d),H-6);
+  for(const {m,pts} of ser){const on=m.id===st.wm;x.strokeStyle=MCOL[m.id];x.lineWidth=on?3:1.5;x.globalAlpha=on?1:0.75;x.beginPath();let pen=false;pts.forEach((v,d)=>{if(v==null){pen=false;return}pen?x.lineTo(sx(d),sy(v)):x.moveTo(sx(d),sy(v));pen=true});x.stroke()}
+  x.globalAlpha=1;const dsel=Math.floor(st.tH/24);x.strokeStyle=css('--ink');x.setLineDash([3,3]);x.beginPath();x.moveTo(sx(dsel),T);x.lineTo(sx(dsel),H-B);x.stroke();x.setLineDash([]);
+  $('cmpNote').innerHTML=WMOD.map(m=>`<span style="color:${MCOL[m.id]};font-weight:700">●</span> ${esc(m.n)}`).join(' &nbsp; ')+'<br>Biggest daytime surf each day at this spot, run through our breaking model. When the lines agree, the forecast is more certain.'}
 /* Tide */
 function drawTide(){
   const c=$('tide');const [x,W,H]=fit(c);const b=BREAKS.find(q=>q.id===st.bid);
-  const vals=[];for(let h=0;h<48;h++)vals.push(tideAt(b,h));const mn=-0.5,mx=2.3;
+  const d0=Math.floor(st.tH/24)*24;const vals=[];for(let h=0;h<48;h++)vals.push(tideAt(b,d0+h));const mn=-0.5,mx=2.3;
   const sx=h=>8+(W-16)*h/47,sy=v=>8+(H-26)*(mx-v)/(mx-mn);
   x.fillStyle='rgba(47,143,214,.18)';x.beginPath();x.moveTo(sx(0),H-18);vals.forEach((v,h)=>x.lineTo(sx(h),sy(v)));x.lineTo(sx(47),H-18);x.fill();
   x.strokeStyle=css('--blue');x.lineWidth=2;x.beginPath();vals.forEach((v,h)=>h?x.lineTo(sx(h),sy(v)):x.moveTo(sx(h),sy(v)));x.stroke();
-  x.strokeStyle='#ff5b35';x.beginPath();x.moveTo(sx(st.tH),4);x.lineTo(sx(st.tH),H-18);x.stroke();
-  x.fillStyle=css('--mute');x.font='500 12px Archivo,sans-serif';x.textAlign='center';for(const h of[0,12,24,36]){x.fillText(h%24===0?(h?'Tomorrow':'Today'):'noon',sx(h)+(h?0:20),H-4)}
+  x.strokeStyle='#ff5b35';x.beginPath();x.moveTo(sx(st.tH-d0),4);x.lineTo(sx(st.tH-d0),H-18);x.stroke();
+  x.fillStyle=css('--mute');x.font='500 12px Archivo,sans-serif';x.textAlign='center';for(const h of[0,12,24,36]){x.fillText(h%24===0?dayName(d0/24+h/24).split(',')[0]:'noon',sx(h)+(h?0:24),H-4)}
 }
 
 /* Learning cross-section */
@@ -799,7 +852,7 @@ function syncCtl(){
   const s=st.sys[st.sel];setP('selName',s?(s.t==='L'?'Low ':'High ')+Math.round(s.p)+' hPa':'none');if(s){$('selP').value=s.p;$('selR').value=s.r;setP('selRv',s.r+' km')}
   $('jLat').value=st.jet.lat;setP('jLatv',st.jet.lat+'°N');$('jAmp').value=st.jet.amp;setP('jAmpv',st.jet.amp+'°');$('jTr').value=st.jet.tr;setP('jTrv',Math.abs(st.jet.tr)+'°W');$('jSp').value=st.jet.sp;setP('jSpv',st.jet.sp+' m/s');
   $('dur').value=st.dur;setP('durv',st.dur+' h');$('sh').value=st.sh;setP('shv',st.sh?st.sh.toFixed(1)+' m @ 17 s':'off');
-  $('tH').value=st.tH;setP('tHv',(st.tH<24?'Today ':'Tomorrow ')+fmtH(st.tH%24));$('wS').value=st.wS;setP('wSv',Math.round(st.wS*1.94)+' kt');$('wD').value=st.wD;setP('wDv',st.wD+'° '+cmp(st.wD));
+  $('tH').value=st.tH;$('tH').max=fxHours()-1;setP('tHv',dayName(Math.floor(st.tH/24))+' '+fmtH(st.tH%24));$('wS').value=st.wS;setP('wSv',Math.round(st.wS*1.94)+' kt');$('wD').value=st.wD;setP('wDv',st.wD+'° '+cmp(st.wD));
   $('mH').value=st.mH;setP('mHv',(st.mH*M2F).toFixed(1)+' ft');$('mT').value=st.mT;setP('mTv',st.mT+' s');$('mD').value=st.mD;setP('mDv',st.mD+'° '+cmp(st.mD));
   setP('clock',st.mode==='live'?'Live GFS':'Hour '+st.hour);
 }
@@ -811,19 +864,17 @@ function renderBreak(){
   const ft=m.Hb*M2F;setP('hb',m.Hb<0.1?'Flat':(ft<3?ft.toFixed(1):Math.round(ft))+' ft');setP('hbm',m.Hb>=0.1?'breaking height, '+m.Hb.toFixed(1)+' m':'');
   setP('shape',m.shape);setP('shapeWhy',m.why);
   const rr=rate(b,m),W=b.win,fx=[['Size',rr.f.size],['Swell angle',rr.f.dir],['Period',rr.f.per],['Wind',rr.f.wind],['Tide',rr.f.tide]];
-  $('rate').innerHTML=`<span class="pill" style="background:${rr.col}">${rr.label}</span><span class="sc">${rr.score} / 100 at ${st.tH<24?'today':'tomorrow'} ${fmtH(st.tH%24)}</span><div class="fx">${fx.map(([k,v])=>`<div>${k}<span><i style="width:${Math.round(v*100)}%;background:${v>0.75?'#3ccf91':v>0.45?'#f0b429':'#e2574c'}"></i></span></div>`).join('')}</div>`;
+  $('rate').innerHTML=`<span class="pill" style="background:${rr.col}">${rr.label}</span><span class="sc">${rr.score} / 100 at ${dayName(Math.floor(st.tH/24)).toLowerCase()} ${fmtH(st.tH%24)}</span><div class="fx">${fx.map(([k,v])=>`<div>${k}<span><i style="width:${Math.round(v*100)}%;background:${v>0.75?'#3ccf91':v>0.45?'#f0b429':'#e2574c'}"></i></span></div>`).join('')}</div>`;
   const ti=m.tide*M2F;const tfit=m.tide<W.td[0]?'low for this spot':m.tide>W.td[1]?'high for this spot':'good for this spot';
   const offd=(b.face+180)%360;
   $('wins').innerHTML=[['Swell from',`${cmp(W.sw[0])} to ${cmp(W.sw[1])} (${W.sw[0]}–${W.sw[1]}°)`],['Period',`${W.T} s or longer`],['Size',`${(b.ideal[0]*M2F).toFixed(0)}–${(b.ideal[1]*M2F).toFixed(0)} ft breaking`],['Wind',`Offshore from ${cmp(offd)} (${offd}°), or under 4 kt`],['Tide',`${(W.td[0]*M2F).toFixed(1)}–${(W.td[1]*M2F).toFixed(1)} ft`]].map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
-  st.fc=forecast(b);const bt=bestTimes(b,st.fc);
-  $('best').innerHTML=bt.map(t=>{const w=t.m.w,o=t.m.off;return`<li><span><b>${t.day?'Tomorrow':'Today'} ${fmtH(t.a%24)}${t.z>t.a?'–'+fmtH((t.z+1)%24):''} · <span style="color:${t.r.col}">${t.r.label}</span></b></span><span>${(t.m.Hb*M2F).toFixed(1)} ft, tide ${(t.m.tide*M2F).toFixed(1)} ft, wind ${Math.round(w.s*1.94)} kt ${w.s<=2?'(glassy)':o>0.3?'offshore':o<-0.3?'onshore':'cross-shore'}</span></li>`}).join('')||'<li>No daylight hours left in the forecast.</li>';
-  $('best').insertAdjacentHTML('beforeend',`<li><span class="note">${st.mode==='live'&&st.live?.swH?.[b.id]?'Hourly swell, wind and tide from the Open-Meteo forecast.':'Simulated: today\'s swell and your wind setting held steady, so only the tide changes. Switch to Live for the real hourly forecast.'}</span></li>`);
-  $('kv').innerHTML=[['Dominant swell',m.dom&&m.dom.Hb>0?`${(m.dom.H*M2F).toFixed(1)} ft · ${Math.round(m.dom.T)} s · ${cmp(m.dom.dir)}`:'none'],['Open to it',m.dom?Math.round(m.dom.E*100)+'%':'–'],['Tide',`${ti.toFixed(1)} ft, ${tfit}`],['Wind',`${Math.round(m.w.s*1.94)} kt ${m.off>0.4?'offshore':m.off<-0.4?'onshore':'cross-shore'}`],['Shape number',m.xi?m.xi.toFixed(2):'–']].map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
-  const near=m.dom&&m.dom.Hb>0?(()=>{const d=m.dom,w=2*Math.PI/d.T,k=kOf(w,10),c=w/k,c0=G*d.T/(2*Math.PI);const th=Math.asin(clamp(Math.sin(adiff(d.dir,b.face)*D2R)*c/c0,-1,1))/D2R;const kh=k*10,cg=c/2*(1+2*kh/Math.sinh(2*kh));return{H:d.H0*Math.sqrt((G/(2*w))/cg),T:d.T,dir:(b.face+th+360)%360}})():null;
-  const rowsC=[['Offshore (buoy)',m.dom],['10 m depth, after refraction',near],['Breaking at the break',m.dom?{H:m.Hb,T:m.dom.T,dir:near?near.dir:m.dom.dir}:null]];
-  $('cdip').innerHTML='<thead><tr><th></th><th>Hs ft</th><th>Tp s</th><th>Dp °</th></tr></thead><tbody>'+rowsC.map(([k,v])=>`<tr><td>${k}</td><td>${v&&v.H>0.02?(v.H*M2F).toFixed(1):'–'}</td><td>${v?Math.round(v.T):'–'}</td><td>${v?Math.round(v.dir)+' '+cmp(v.dir):'–'}</td></tr>`).join('')+'</tbody>';
-  $('trains').innerHTML=(trainsFor(b).length?trainsFor(b):[]).map(t=>`<li><span><b>${(t.H*M2F).toFixed(1)} ft @ ${Math.round(t.T)} s from ${Math.round(t.dir)}° ${cmp(t.dir)}</b></span><span>${t.eta!=null?'arrives in '+(t.eta/24).toFixed(1)+' days · ':''}${esc(t.src||'')}</span></li>`).join('')||'<li>No swell reaching California in this setup. Deepen a low or move it toward the coast.</li>';
-  drawProf();drawRose();drawTide();drawFcs();if(st.view==='pool')poolBuild();if(st.view==='sat'&&st.gOK)gUpdate();
+  st.fc=forecast(b);const bt=bestTimes(b,st.fc),sd=Math.floor(st.tH/24);
+  $('best').innerHTML=bt.map(t=>t.none?`<li class="nd"><b>${dayName(t.day)}</b><span></span><span class="s">Beyond this model's range</span></li>`:`<li data-h="${t.a}" class="${t.day===sd?'on':''}"><b>${dayName(t.day)}</b><span class="p" style="background:${t.r.col}">${t.r.label}</span><span><b>${t.lo<1&&t.hi<1?'<1':Math.round(t.lo)+(Math.round(t.hi)>Math.round(t.lo)?'–'+Math.round(t.hi):'')} ft</b> <span class="s">best ${fmtH(t.a%24)}${t.z>t.a?'–'+fmtH((t.z+1)%24):''}, ${Math.round(t.m.w.s*1.94)} kt ${t.m.w.s<=2?'glassy':t.m.off>0.3?'offshore':t.m.off<-0.3?'onshore':'cross'}</span></span></li>`).join('')||'<li class="nd">No daylight hours left.</li>';
+  const live=fxLive();$('mdlRow').hidden=!live;$('cmpBox').hidden=!live||st.man;
+  const fb=live&&!fxWave(st.wm,b.id,st.tH),wfb=live&&fxWind(st.am,b.id,st.tH)?.fb;
+  $('fxNote').innerHTML=live?`${FX.src==='snap'?'Saved forecast from '+new Date(FX.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})+'. ':''}Waves: ${esc(WMOD.find(q=>q.id===st.wm).n)}${fb?' (past its range here, so NOAA GFS Wave fills in)':''}. Wind: ${esc(AMOD.find(q=>q.id===st.am).n)}${wfb?' (past its range here, so NOAA GFS fills in)':''}. Tide: Météo-France, extended from fitted tide cycles past day 10. Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).`:'Simulated: today\'s swell and your wind setting held steady, so only the tide changes. Switch to Live (top right) for up to 16 days from real forecast models.';
+  if(live&&!st.man)drawCmp(b);
+  drawProf();drawProf();drawRose();drawTide();drawFcs();if(st.view==='pool')poolBuild();if(st.view==='sat'&&st.gOK)gUpdate();
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -878,32 +929,39 @@ function zoomCa(f,mx,my){const r=caC.getBoundingClientRect(),pr=caProj(r.width,r
 
 /* ---------- live mode ---------- */
 function banner(msg){const b=$('banner');b.textContent=msg;b.classList.toggle('on',!!msg)}
+const FXPTS=()=>BREAKS.map(b=>dest(b.sea[0],b.sea[1],b.face,6).map(v=>+v.toFixed(3)));
+const LA_TZ='America%2FLos_Angeles';
+async function omGet(url){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),20000);try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return Array.isArray(j)?j:[j]}finally{clearTimeout(t)}}
+const toInts=(a,f)=>a.map(v=>v==null?null:Math.round(v*f));
+async function fxFetchWave(m){const P=FXPTS(),v=wvars(m);const res=await omGet(`https://marine-api.open-meteo.com/v1/marine?latitude=${P.map(p=>p[0])}&longitude=${P.map(p=>p[1])}&hourly=${v}&models=${m}&forecast_days=16&timezone=${LA_TZ}`);
+  FX.w[m]={};BREAKS.forEach((b,i)=>{FX.w[m][b.id]=v.map(k=>toInts(res[i].hourly[k]||[],k.endsWith('height')?100:k.endsWith('period')?10:1))})}
+async function fxFetchWind(m){const res=await omGet(`https://api.open-meteo.com/v1/forecast?latitude=${BREAKS.map(b=>b.lat)}&longitude=${BREAKS.map(b=>b.lon)}&hourly=wind_speed_10m,wind_direction_10m&models=${m}&forecast_days=16&timezone=${LA_TZ}&wind_speed_unit=ms`);
+  FX.a[m]={};BREAKS.forEach((b,i)=>{FX.a[m][b.id]=[toInts(res[i].hourly.wind_speed_10m||[],10),toInts(res[i].hourly.wind_direction_10m||[],1)]})}
+async function fxEnsure(){if(!FX||FX.src!=='live')return;const jobs=[];if(!FX.w[st.wm])jobs.push(fxFetchWave(st.wm));if(!FX.a[st.am])jobs.push(fxFetchWind(st.am));
+  if(jobs.length){banner('Loading '+[...new Set([st.wm,st.am])].join(' and ')+'…');try{await Promise.all(jobs);banner('')}catch(e){banner('That model did not load. Try again in a minute.')}}}
+async function fxFetchAll(){
+  const la=[],lo=[];for(let lat=15;lat<=60;lat+=5)for(let lon=-180;lon<=-105;lon+=5){la.push(lat);lo.push(lon)}
+  const P=FXPTS();
+  const [g,sea]=await Promise.all([omGet(`https://api.open-meteo.com/v1/gfs?latitude=${la}&longitude=${lo}&hourly=pressure_msl,wind_speed_250hPa,wind_direction_250hPa&wind_speed_unit=ms&forecast_days=1&timezone=GMT`),
+    omGet(`https://marine-api.open-meteo.com/v1/marine?latitude=${P.map(p=>p[0])}&longitude=${P.map(p=>p[1])}&hourly=sea_level_height_msl&forecast_days=16&timezone=${LA_TZ}`)]);
+  const now=new Date(),idx=a=>{const t=a.hourly.time;let bi=0,bd=1e15;t.forEach((q,i)=>{const d=Math.abs(new Date(q+'Z')-now);if(d<bd){bd=d;bi=i}});return bi};
+  const fx={src:'live',at:new Date().toISOString(),t0:sea[0].hourly.time[0],dt:1,sea:{},w:{},a:{},gfs:{p:g.map(a=>a.hourly.pressure_msl[idx(a)]??1013),js:g.map(a=>a.hourly.wind_speed_250hPa[idx(a)]||0),jd:g.map(a=>a.hourly.wind_direction_250hPa[idx(a)]||0)}};
+  BREAKS.forEach((b,i)=>{fx.sea[b.id]=toInts(sea[i].hourly.sea_level_height_msl||[],100)});
+  FX=fx;FX.off=fxOff();
+  await Promise.all([...WMOD.map(m=>fxFetchWave(m.id).catch(()=>{})),fxFetchWind(st.am),st.am!=='gfs_seamless'?fxFetchWind('gfs_seamless'):null]);
+  if(!FX.w[st.wm])throw new Error('wave model missing')}
+function fxUse(fx){FX=fx;FX.off=fxOff();for(const k in tfit)delete tfit[k];
+  const la=[],lo=[];for(let lat=15;lat<=60;lat+=5)for(let lon=-180;lon<=-105;lon+=5){la.push(lat);lo.push(lon)}
+  liveP=FX.gfs.p.map(v=>v??1013);liveJet=FX.gfs.js.map((s,i)=>({lat:la[i],lon:lo[i],s:s||0,d:FX.gfs.jd[i]||0}))}
 async function loadLive(){
-  banner('Loading live GFS pressure and Open-Meteo marine data…');
-  try{
-    const la=[],lo=[];for(let lat=15;lat<=60;lat+=5)for(let lon=-180;lon<=-105;lon+=5){la.push(lat);lo.push(lon)}
-    const ctl=new AbortController();setTimeout(()=>ctl.abort(),12000);
-    const r=await fetch(`https://api.open-meteo.com/v1/gfs?latitude=${la}&longitude=${lo}&hourly=pressure_msl,wind_speed_250hPa,wind_direction_250hPa&wind_speed_unit=ms&forecast_days=1&timezone=GMT`,{signal:ctl.signal});
-    const js=await r.json();const arr=Array.isArray(js)?js:[js];const now=new Date();
-    const idx=a=>{const t=a.hourly.time;let bi=0,bd=1e15;t.forEach((s,i)=>{const d=Math.abs(new Date(s+'Z')-now);if(d<bd){bd=d;bi=i}});return bi};
-    liveP=arr.map(a=>a.hourly.pressure_msl[idx(a)]??1013);liveJet=arr.map((a,i)=>({lat:la[i],lon:lo[i],s:a.hourly.wind_speed_250hPa[idx(a)]||0,d:a.hourly.wind_direction_250hPa[idx(a)]||0}));
-    const pts=BREAKS.map(b=>dest(b.sea[0],b.sea[1],b.face,6));
-    const mr=await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${pts.map(p=>p[0].toFixed(3))}&longitude=${pts.map(p=>p[1].toFixed(3))}&current=swell_wave_height,swell_wave_period,swell_wave_direction,secondary_swell_wave_height,secondary_swell_wave_period,secondary_swell_wave_direction&hourly=sea_level_height_msl,swell_wave_height,swell_wave_period,swell_wave_direction,secondary_swell_wave_height,secondary_swell_wave_period,secondary_swell_wave_direction&forecast_days=2&timezone=America%2FLos_Angeles`);
-    const mj=await mr.json();const ma=Array.isArray(mj)?mj:[mj];
-    const wr=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${BREAKS.map(b=>b.lat)}&longitude=${BREAKS.map(b=>b.lon)}&current=wind_speed_10m,wind_direction_10m&hourly=wind_speed_10m,wind_direction_10m&forecast_days=2&timezone=America%2FLos_Angeles&wind_speed_unit=ms`);
-    const wj=await wr.json();const wa=Array.isArray(wj)?wj:[wj];
-    const live={sw:{},sea:{},wind:{},swH:{},windH:{}};
-    BREAKS.forEach((b,i)=>{const c=ma[i]?.current||{};const tr=[];
-      if(c.swell_wave_height)tr.push({H:c.swell_wave_height,T:c.swell_wave_period||12,dir:c.swell_wave_direction||270,src:'Open-Meteo marine model, primary swell'});
-      if(c.secondary_swell_wave_height)tr.push({H:c.secondary_swell_wave_height,T:c.secondary_swell_wave_period||10,dir:c.secondary_swell_wave_direction||200,src:'Open-Meteo marine model, secondary swell'});
-      if(tr.length)live.sw[b.id]=tr;const sl=ma[i]?.hourly?.sea_level_height_msl;if(sl)live.sea[b.id]=sl.slice(0,48);
-      const w=wa[i]?.current;if(w)live.wind[b.id]={s:w.wind_speed_10m,d:w.wind_direction_10m};
-      const mh=ma[i]?.hourly;if(mh?.swell_wave_height)live.swH[b.id]=mh.swell_wave_height.slice(0,48).map((H,k)=>{const t=[];if(H)t.push({H,T:mh.swell_wave_period[k]||12,dir:mh.swell_wave_direction[k]??270,src:'Open-Meteo marine forecast, primary swell'});
-        const H2=mh.secondary_swell_wave_height?.[k];if(H2)t.push({H:H2,T:mh.secondary_swell_wave_period[k]||10,dir:mh.secondary_swell_wave_direction[k]??200,src:'Open-Meteo marine forecast, secondary swell'});return t.length?t:null});
-      const wh=wa[i]?.hourly;if(wh?.wind_speed_10m)live.windH[b.id]=wh.wind_speed_10m.slice(0,48).map((v,k)=>v==null?null:{s:v,d:wh.wind_direction_10m[k]??0})});
-    st.live=live;banner('');recompute();
-  }catch(e){banner('Live data is blocked inside Claude, so you are seeing the simulation. Open this page as a file in your own browser to pull live GFS pressure, jet winds, swell and sea level from Open-Meteo.');st.mode='sim';setMode('sim',true)}
-}
+  banner('Loading forecasts from NOAA, ECMWF, Météo-France, DWD and Environment Canada models…');let ok=false;
+  if(!inClaude){try{await fxFetchAll();fxUse(FX);ok=true;banner('')}catch(e){console.warn('live',e)}}
+  if(!ok){try{const r=await fetch('forecast.json');const sn=await r.json();sn.src='snap';
+      // map snapshot ids onto BREAKS (same order) and keep model data as saved
+      fxUse(sn);ok=true;
+      banner(`${inClaude?'Pages inside Claude cannot load live data, so this':'Live data did not load, so this'} is the forecast saved ${new Date(sn.at).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. ${inClaude?'The GitHub site loads it fresh.':''}`)}catch(e){console.warn('snap',e)}}
+  if(!ok){banner('Live data did not load, so you are seeing the simulation.');st.mode='sim';setMode('sim',true);return}
+  st.tH=Math.min(st.tH,fxHours()-1);syncCtl();recompute()}
 function setMode(m,quiet){st.mode=m;$('mSim').setAttribute('aria-pressed',m==='sim');$('mLive').setAttribute('aria-pressed',m==='live');$('pacCtl').hidden=m==='live'||st.tab!=='pac';if(!quiet&&m==='live')loadLive();else recompute();syncCtl()}
 $('mSim').onclick=()=>{banner('');setMode('sim')};$('mLive').onclick=()=>setMode('live');
 

@@ -48,3 +48,14 @@ Each spot has a best-window entry in `WIN` inside `src/template.html`: swell dir
 `rate()` scores size, swell angle, period, wind and tide from 0 to 1 each, then combines them into a 0–100 score and a label. Epic needs every factor near perfect.
 `forecast()` scores every hour for today and tomorrow (the Open-Meteo hourly forecast in Live mode, the current setup held steady in Simulate), and `bestTimes()` picks the best daylight block for each day.
 The window values are starting points from common local knowledge. Tune them as you surf each spot.
+
+## Forecast models (Live mode)
+
+The break panel's Forecast section lets you switch wave and wind models. All data comes from Open-Meteo (free for non-commercial use, CC BY 4.0, credit shown on the page).
+
+- **Wave models:** ECMWF WAM (about 15 days, total waves only), NOAA GFS Wave (16 days, up to 3 swells), Météo-France MFWAM (10 days, 2 swells), DWD GWAM (7 days, 1 swell).
+- **Wind models:** NOAA GFS (16 days), ECMWF IFS and ECMWF AIFS (15 days), Canada GEM (10 days), DWD ICON (7 days), NOAA HRRR (2 days, high resolution). When a wind model runs out, GFS fills in.
+- **Tide:** Météo-France sea level for about 10 days, then extended by fitting the main tide cycles (M2, S2, K1, O1) to those 10 days.
+- **Models compared:** a chart of each wave model's biggest daytime surf per day at the spot, run through our breaking model.
+
+The GitHub site loads all of this fresh in the browser. Pages inside Claude can't reach outside websites, so they use the saved snapshot `forecast.json`. To refresh the snapshot, run `python3 tools/fetch_forecast.py` from the repository folder, then rebuild and republish.
