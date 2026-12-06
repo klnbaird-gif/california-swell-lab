@@ -12,11 +12,11 @@
    PICTURE: the Pacific storm map and the coast, with swell crests in the water.
    COLOUR and TYPE: chart water cyan, buff land, ink; coral for lows and swell, blue for highs. Archivo.
    LAYOUT: map left, break instrument right; stacks to map, break, controls on phones. */
-:root{color-scheme:light dark;
---bg:light-dark(#f6f8f7,#081a24);--card:light-dark(#ffffff,#0d2633);--ink:light-dark(#0f2c3a,#e4eff2);--mute:light-dark(#567180,#93acb8);
---sea:light-dark(#cfe7ee,#0f3445);--deep:light-dark(#a9d2df,#0b2a39);--land:light-dark(#ece1c4,#2c2b22);--landedge:light-dark(#b8a77c,#5d5843);
---coral:#ff5b35;--blue:light-dark(#2f5fd0,#6f97ff);--line:light-dark(#d8e3e6,#1d3d4d);--foam:#ffffff;--good:light-dark(#0b8a6a,#3fd3a6)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;
+--bg:#060b10;--card:#0d161e;--ink:#e8f1f5;--mute:#8ea3ae;
+--sea:#0a1b26;--deep:#061219;--land:#1b2329;--landedge:#3d4b55;
+--coral:#ff6a3d;--blue:#5b95ff;--line:#1d2b36;--foam:#ffffff;--good:#3fd3a6}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -24,7 +24,8 @@ h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;font-weight:800;te
 h2{font-size:20px;margin:0 0 8px;font-weight:700}
 h3{font-size:16px;margin:14px 0 6px;font-weight:700}
 p{margin:0 0 10px}
-.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;padding:18px max(3vw,14px) 12px;border-bottom:1px solid var(--line);background:var(--card)}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;padding:22px max(3vw,14px) 16px;border-bottom:1px solid var(--line);background:radial-gradient(120% 140% at 0% 0%,#123a52 0%,#0a1a26 45%,#060b10 100%)}
+.top h1{background:linear-gradient(90deg,#ffffff,#7fe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .top .sub{color:var(--mute);font-size:14px;margin-top:4px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg)}
 .seg button{border:0;background:none;color:var(--ink);font:600 14px Archivo,sans-serif;padding:0 16px;min-height:38px;border-radius:999px;cursor:pointer}
@@ -54,7 +55,7 @@ select,.btn{font:600 15px Archivo,sans-serif;min-height:44px;border-radius:10px;
 .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .big b{font-size:clamp(40px,5vw,52px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .big span{color:var(--mute);font-size:15px}
-.shape{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:var(--coral);color:#fff;font-weight:700;font-size:14px}
+.shape{display:inline-block;margin-top:6px;padding:5px 12px;border-radius:999px;background:linear-gradient(90deg,#ff6a3d,#ff9a3d);color:#fff;font-weight:700;font-size:14px;box-shadow:0 0 18px rgba(255,106,61,.35)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
 .kv div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mute)}
 .kv div b{display:block;color:var(--ink);font-size:16px}
@@ -113,8 +114,8 @@ footer li{margin:4px 0}
       <span>Drag an L or H to move it. Tap one to edit it.</span>
     </div>
     <div class="legend" id="legCa" hidden>
-      <span><i style="background:#fff;outline:1px solid var(--line)"></i>Swell crests</span>
-      <span><i style="background:linear-gradient(90deg,#1e3a8a,#41b6c4,#7fcd6b,#fee08b,#d7301f,#7a0177)"></i>Wave height, CDIP style, with direction arrows. Islands and points cast shadows.</span>
+      <span><i style="background:#fff"></i>Swell flow</span>
+      <span><i style="background:linear-gradient(90deg,#1e3a8a,#41b6c4,#7fcd6b,#fee08b,#d7301f,#7a0177)"></i>Wave height. Islands and points cast shadows.</span>
       <span>Dots are colored by modeled wave height. Tap a dot to open the break. Drag to pan, scroll or use + and − to zoom.</span>
     </div>
     <div id="pacCtl">
@@ -426,15 +427,19 @@ const colH=ft=>ft<1?'#9fb6bf':ft<3?'#4fb3a0':ft<5?'#2f8fd6':ft<8?'#7a4fd6':ft<12
 const pac=$('pac');let pacT=null;
 function pacProj(W,H){const kx=Math.cos(40*D2R);const sx=W/((PB.e-PB.w)*kx),sy=H/(PB.n-PB.s);const s=Math.min(sx,sy);const ox=(W-(PB.e-PB.w)*kx*s)/2,oy=(H-(PB.n-PB.s)*s)/2;
   return{p:(lon,lat)=>[ox+(lon-PB.w)*kx*s,oy+(PB.n-lat)*s],inv:(x,y)=>[PB.w+(x-ox)/(kx*s),PB.n-(y-oy)/s],s}}
-let particles=[];
+let particles=[];const pacImg={};
 function drawPac(t){
   const [x,W,H]=fit(pac);const pr=pacProj(W,H);pacT=pr;const p=pr.p;
   const ink=css('--ink'),sea=css('--sea'),land=css('--land'),edge=css('--landedge'),coral='#ff5b35',blue=css('--blue');
   x.fillStyle=sea;x.fillRect(0,0,W,H);
   // pressure shading
-  const cs=Math.max(4,pr.s);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const v=P[j*NX+i]-1013;if(Math.abs(v)<3)continue;const [px,py]=p(PB.w+i-0.5,PB.s+j+0.5);x.fillStyle=v<0?`rgba(255,91,53,${Math.min(0.32,-v/120)})`:`rgba(47,95,208,${Math.min(0.22,v/110)})`;x.fillRect(px,py,cs*Math.cos(40*D2R)+1,cs+1)}
+  {const cv=pacImg.c||(pacImg.c=Object.assign(document.createElement('canvas'),{width:NX,height:NY}));const cx2=cv.getContext('2d'),id=cx2.createImageData(NX,NY);
+   for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const v=P[j*NX+i]-1013,o=((NY-1-j)*NX+i)*4;if(v<0){id.data[o]=255;id.data[o+1]=80;id.data[o+2]=50;id.data[o+3]=Math.min(150,-v*3.2)}else{id.data[o]=70;id.data[o+1]=120;id.data[o+2]=255;id.data[o+3]=Math.min(110,v*2.6)}}
+   cx2.putImageData(id,0,0);const [a0,b0]=p(PB.w-0.5,PB.n+0.5),[a1,b1]=p(PB.e+0.5,PB.s-0.5);x.imageSmoothingEnabled=true;x.drawImage(cv,a0,b0,a1-a0,b1-b0)}
   // jet divergence zone
-  if(st.mode==='sim'){x.fillStyle='rgba(122,79,214,.12)';for(let lon=PB.w;lon<PB.e;lon+=1)for(let lat=PB.s;lat<PB.n;lat+=1)if(inDiv(lon,lat)){const [a,b2]=p(lon,lat+1);x.fillRect(a,b2,pr.s*Math.cos(40*D2R)+1,pr.s+1)}}
+  if(st.mode==='sim'){const cv=pacImg.d||(pacImg.d=Object.assign(document.createElement('canvas'),{width:NX,height:NY}));const cx2=cv.getContext('2d'),id=cx2.createImageData(NX,NY);
+    for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){if(!inDiv(PB.w+i,PB.s+j))continue;const o=((NY-1-j)*NX+i)*4;id.data[o]=150;id.data[o+1]=100;id.data[o+2]=255;id.data[o+3]=45}
+    cx2.putImageData(id,0,0);const [a0,b0]=p(PB.w-0.5,PB.n+0.5),[a1,b1]=p(PB.e+0.5,PB.s-0.5);x.drawImage(cv,a0,b0,a1-a0,b1-b0)}
   // isobars (marching squares)
   x.strokeStyle=ink;x.globalAlpha=.45;x.lineWidth=1;x.beginPath();
   for(let lev=940;lev<=1048;lev+=4){for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){
@@ -480,17 +485,30 @@ function drawPac(t){
 const caC=$('ca');const cav={cx:-119.55,cy:34.25,s:0};let shadowCache={};
 function caProj(W,H){if(!cav.s)cav.s=st.region==='sbv'?Math.min(W/(1.5*0.82),H/1.1):Math.min(W/(9*0.81),H/9.5);const kx=Math.cos(cav.cy*D2R);return{p:(lon,lat)=>[W/2+(lon-cav.cx)*cav.s*kx,H/2-(lat-cav.cy)*cav.s],inv:(x,y)=>[cav.cx+(x-W/2)/(cav.s*kx),cav.cy-(y-H/2)/cav.s]}}
 let WATER=null;
-const GRIDS={all:{s:32.3,n:42.1,w:-125.2,e:-116.9,d:0.1},sbv:{s:33.78,n:34.62,w:-120.7,e:-118.85,d:0.02}};const GP={},GS={},GF={};
+const GRIDS={all:{s:32.2,n:42.2,w:-127.5,e:-116.9,d:0.1},sbv:{s:33.78,n:34.62,w:-120.7,e:-118.85,d:0.02}};const GP={},GS={},GF={};
 function gridPts(k){if(GP[k])return GP[k];const g=GRIDS[k],o=[];for(let lat=g.s;lat<=g.n;lat+=g.d)for(let lon=g.w;lon<=g.e;lon+=g.d)if(!onLand(COAST.ca,lon,lat))o.push([lon,lat]);return GP[k]=o}
 function gridOpen(k,dir){const d=Math.round(dir/2)*2,key=k+d;if(GS[key])return GS[key];const pts=gridPts(k);return GS[key]=pts.map(q=>rayHit(q[0],q[1],d,350,0.05)===null?1:0)}
 function hsField(k,tr){const key=k+'|'+tr.map(t=>t.H.toFixed(2)+'/'+Math.round(t.dir)).join(',');if(GF[k]&&GF[k].key===key)return GF[k].v;
   const pts=gridPts(k);const opens=tr.map(t=>gridOpen(k,t.dir));const d=GRIDS[k].d;
-  const raw=pts.map((q,i)=>{let e=0;tr.forEach((t,n)=>e+=t.H*t.H*opens[n][i]);return e});
+  const raw=pts.map((q,i)=>{let e=0;tr.forEach((t,n)=>{const lf=t.dir>250?clamp(1+0.05*(q[1]-34.5),0.75,1.35):t.dir<220?clamp(1-0.03*(q[1]-34.5),0.8,1.2):1;e+=(t.H*lf)**2*opens[n][i]});return e});
   // light diffraction blur so shadow edges soften
   const idx={};pts.forEach((q,i)=>idx[Math.round(q[0]/d)+','+Math.round(q[1]/d)]=i);
   const v=pts.map((q,i)=>{let s=0,n=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const j=idx[(Math.round(q[0]/d)+a)+','+(Math.round(q[1]/d)+b)];if(j!=null){s+=raw[j]*(a||b?0.5:1);n+=a||b?0.5:1}}return Math.sqrt(s/n)});
   GF[k]={key,v};return v}
-const HSC=[[0,[30,58,138]],[2,[43,140,190]],[4,[65,182,196]],[6,[127,205,107]],[8,[254,224,139]],[10,[252,141,89]],[12,[215,48,31]],[16,[122,1,119]]];
+let flow=[];const FI={};
+function fieldGrid(k,tr){const g=GRIDS[k],pts=gridPts(k),hv=hsField(k,tr),nx=Math.round((g.e-g.w)/g.d)+1,ny=Math.round((g.n-g.s)/g.d)+1;const key=k+GF[k].key;if(FI[k]&&FI[k].key===key)return FI[k];
+  const v=new Float32Array(nx*ny).fill(NaN);pts.forEach((q,i)=>{const gi=Math.round((q[0]-g.w)/g.d),gj=Math.round((q[1]-g.s)/g.d);v[gj*nx+gi]=hv[i]});
+  return FI[k]={key,nx,ny,v,img:null}}
+function fieldImg(k,tr,cut){const F=fieldGrid(k,tr);const ck=cut?'c':'n';if(F.img&&F.img[ck])return F.img[ck];const g=GRIDS[k],{nx,ny,v}=F;
+  // fill land cells from neighbours so colours run cleanly under the coastline
+  const f=Float32Array.from(v);for(let pass=0;pass<3;pass++){const o=Float32Array.from(f);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(!isNaN(f[j*nx+i]))continue;let s=0,n=0;for(const [a,b] of[[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;const w=f[jj*nx+ii];if(!isNaN(w)){s+=w;n++}}if(n)o[j*nx+i]=s/n}f.set(o)}
+  const cv=document.createElement('canvas');cv.width=nx;cv.height=ny;const c=cv.getContext('2d'),id=c.createImageData(nx,ny);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const val=f[j*nx+i],row=ny-1-j,o=(row*nx+i)*4;const lon=g.w+i*g.d,lat=g.s+j*g.d;
+    if(isNaN(val)||(cut&&lat>cut.s&&lat<cut.n&&lon>cut.w&&lon<cut.e)){id.data[o+3]=0;continue}
+    const m=hsCol(val*M2F,1).match(/\d+/g);id.data[o]=+m[0];id.data[o+1]=+m[1];id.data[o+2]=+m[2];id.data[o+3]=235}
+  c.putImageData(id,0,0);F.img=F.img||{};F.img[ck]=cv;return cv}
+function fieldAt(lon,lat,tr){for(const k of(st.region==='sbv'?['sbv','all']:['all'])){const g=GRIDS[k];if(lon<g.w||lon>g.e||lat<g.s||lat>g.n)continue;const F=fieldGrid(k,tr);const i=Math.round((lon-g.w)/g.d),j=Math.round((lat-g.s)/g.d);const v=F.v[j*F.nx+i];if(isNaN(v))return null;return v}return null}
+const HSC=[[0,[18,32,86]],[1,[24,70,160]],[2,[26,130,214]],[3,[30,190,220]],[4,[40,215,170]],[6,[150,230,80]],[8,[250,225,60]],[10,[255,150,40]],[12,[240,60,40]],[16,[200,30,140]]];
 function hsCol(ft,a){let i=0;while(i<HSC.length-2&&ft>HSC[i+1][0])i++;const [f0,c0]=HSC[i],[f1,c1]=HSC[i+1];const t=clamp((ft-f0)/(f1-f0),0,1);return`rgba(${c0.map((c,k)=>Math.round(c+(c1[k]-c)*t)).join(',')},${a})`}
 function shadowGrid(dir){const k=Math.round(dir/3)*3;if(shadowCache[k])return shadowCache[k];
   if(!WATER){WATER=[];for(let lat=31.5;lat<=38.6;lat+=0.1)for(let lon=-124.2;lon<=-116.8;lon+=0.1){if(!onLand(COAST.ca,lon,lat))WATER.push([lon,lat])}}
@@ -499,37 +517,46 @@ function drawCa(t){
   const [x,W,H]=fit(caC);const pr=caProj(W,H),p=pr.p;
   x.fillStyle=css('--sea');x.fillRect(0,0,W,H);
   const ref=BREAKS.find(b=>b.id===st.bid),m=model(ref),dom=m.dom||{dir:285,T:12};
-  // crests
-  const pd=(dom.dir+180)%360,ux=Math.sin(pd*D2R),uy=-Math.cos(pd*D2R);const sp=clamp(dom.T*2.4,14,48),off=RM?0:(t/1000*dom.T*1.6)%sp;
-  x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.4;x.beginPath();const R=Math.hypot(W,H);
-  for(let d=-R;d<R;d+=sp){const cx=W/2+ux*(d+off),cy=H/2+uy*(d+off);x.moveTo(cx-uy*R,cy+ux*R);x.lineTo(cx+uy*R,cy-ux*R)}x.stroke();
-  // CDIP-style significant wave height field
+  // smooth significant wave height field (CDIP nowcast style)
   const gk=st.region,gd=GRIDS[gk].d,tr=(st.man?[{H:st.mH,T:st.mT,dir:st.mD}]:st.mode==='live'&&st.live?.sw?.[ref.id]?st.live.sw[ref.id]:st.trains);
-  if(tr.length){const kx=Math.cos(cav.cy*D2R);
-    const paint=(k,skip)=>{const g=GRIDS[k],d=g.d,pts=gridPts(k),hv=hsField(k,tr),cw=d*cav.s;pts.forEach((q,i)=>{if(skip&&skip(q))return;const [a,b2]=p(q[0]-d/2,q[1]+d/2);if(a>W||b2>H||a<-cw*2||b2<-cw*2)return;x.fillStyle=hsCol(hv[i]*M2F,1);x.fillRect(Math.floor(a),Math.floor(b2),Math.ceil(cw*kx)+1,Math.ceil(cw)+1)})};
-    const S=GRIDS.sbv;paint('all',st.region==='sbv'?q=>q[1]>S.s&&q[1]<S.n&&q[0]>S.w&&q[0]<S.e:null);if(st.region==='sbv')paint('sbv');
-    const pts=gridPts(gk),hv=hsField(gk,tr),cw=gd*cav.s;
-    // direction arrows
-    const step=Math.max(1,Math.round(38/(cw)));x.strokeStyle='rgba(10,20,30,.55)';x.lineWidth=1.2;
-    const dm=tr.reduce((a,b)=>b.H>a.H?b:a);const ang=(dm.dir+180)*D2R,ax=Math.sin(ang),ay=-Math.cos(ang);
-    pts.forEach((q,i)=>{const gi=Math.round((q[0]-GRIDS[gk].w)/gd),gj=Math.round((q[1]-GRIDS[gk].s)/gd);if(gi%step||gj%step||hv[i]<0.15)return;const [a,b2]=p(q[0],q[1]);if(a<0||a>W||b2<0||b2>H)return;const L=9;
-      x.beginPath();x.moveTo(a-ax*L,b2-ay*L);x.lineTo(a+ax*L,b2+ay*L);x.lineTo(a+ax*L-ax*4-ay*3,b2+ay*L-ay*4+ax*3);x.moveTo(a+ax*L,b2+ay*L);x.lineTo(a+ax*L-ax*4+ay*3,b2+ay*L-ay*4-ax*3);x.stroke()});
-    // legend
-    const lw=Math.min(240,W-120),lx=10,ly=H-44;x.fillStyle=css('--card');x.globalAlpha=.9;x.fillRect(lx-4,ly-16,lw+8,40);x.globalAlpha=1;
-    for(let i=0;i<lw;i++){x.fillStyle=hsCol(i/lw*16,1);x.fillRect(lx+i,ly,1,10)}
-    x.fillStyle=css('--ink');x.font='600 11px Archivo,sans-serif';x.textAlign='center';x.textBaseline='top';for(const f of[0,4,8,12,16])x.fillText(f+'',lx+f/16*lw,ly+12);
-    x.textAlign='left';x.textBaseline='alphabetic';x.fillText('Significant wave height (ft)',lx,ly-4);
-    // probe readout
-    if(st.probe){const q=st.probe;const i=pts.findIndex(z=>Math.abs(z[0]-q.lon)<gd/2+1e-9&&Math.abs(z[1]-q.lat)<gd/2+1e-9);const hs=i>=0?hv[i]:0;const [a,b2]=p(q.lon,q.lat);
-      x.fillStyle='#ff5b35';x.beginPath();x.arc(a,b2,5,0,7);x.fill();const txt=[`Hs ${(hs*M2F).toFixed(1)} ft (${hs.toFixed(1)} m)`,`Tp ${Math.round(dm.T)} s`,`Dp ${Math.round(dm.dir)}° ${cmp(dm.dir)}`,`${q.lat.toFixed(3)}°N ${Math.abs(q.lon).toFixed(3)}°W`];
-      const bx=clamp(a+10,4,W-170),by=clamp(b2-70,4,H-80);x.fillStyle=css('--card');x.strokeStyle=css('--line');x.beginPath();x.roundRect(bx,by,164,72,8);x.fill();x.stroke();x.fillStyle=css('--ink');x.font='600 12px Archivo,sans-serif';txt.forEach((s2,n)=>x.fillText(s2,bx+8,by+17+n*16))}
+  const dm=tr.length?tr.reduce((a,b)=>b.H>a.H?b:a):{H:0,T:10,dir:285};
+  if(tr.length){
+    const S=GRIDS.sbv;
+    const draw=(k,cut)=>{const im=fieldImg(k,tr,cut);const g=GRIDS[k];const [a,b2]=p(g.w-g.d/2,g.n+g.d/2),[c,d]=p(g.e+g.d/2,g.s-g.d/2);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(im,a,b2,c-a,d-b2)};
+    draw('all',st.region==='sbv'?S:null);if(st.region==='sbv')draw('sbv',null);
+    // animated swell flow
+    const ang=(dm.dir+180)*D2R,ax=Math.sin(ang),ay=-Math.cos(ang);
+    if(flow.length<700)for(let n=0;n<30;n++)flow.push({x:Math.random()*W,y:Math.random()*H,a:0,l:60+Math.random()*80});
+    x.lineCap='round';
+    for(const f of flow){const [lon,lat]=pr.inv(f.x,f.y);const v=fieldAt(lon,lat,tr);f.a++;if(v==null){f.a=1e9;continue}
+      const sp=(RM?0:1)*(0.6+dm.T/12)*(0.5+Math.min(v,4)/4);const L=6+dm.T*0.8;
+      const al=Math.sin(Math.min(f.a/f.l,1)*Math.PI)*0.55*clamp(v/1.2,0.25,1);
+      x.strokeStyle=`rgba(255,255,255,${al})`;x.lineWidth=1.3;x.beginPath();x.moveTo(f.x-ax*L,f.y-ay*L);x.lineTo(f.x,f.y);x.stroke();f.x+=ax*sp;f.y+=ay*sp}
+    flow=flow.filter(f=>f.a<f.l&&f.x>-20&&f.x<W+20&&f.y>-20&&f.y<H+20);
   }
-  // land
-  x.fillStyle=css('--land');x.strokeStyle=css('--landedge');x.lineWidth=1.2;for(const r of COAST.ca){x.beginPath();r.forEach((q,i)=>{const [a,b2]=p(q[0],q[1]);i?x.lineTo(a,b2):x.moveTo(a,b2)});x.closePath();x.fill();x.stroke()}
+  // land with a soft coastal glow
+  x.save();x.shadowColor='rgba(120,200,255,.25)';x.shadowBlur=8;x.fillStyle=css('--land');for(const r of COAST.ca){x.beginPath();r.forEach((q,i)=>{const [a,b2]=p(q[0],q[1]);i?x.lineTo(a,b2):x.moveTo(a,b2)});x.closePath();x.fill()}x.restore();
+  x.strokeStyle='rgba(190,215,230,.55)';x.lineWidth=1;for(const r of COAST.ca){x.beginPath();r.forEach((q,i)=>{const [a,b2]=p(q[0],q[1]);i?x.lineTo(a,b2):x.moveTo(a,b2)});x.closePath();x.stroke()}
+  if(tr.length){
+    // legend
+    const lw=Math.min(260,W-130),lx=14,ly=H-40;x.fillStyle='rgba(7,13,18,.78)';x.beginPath();x.roundRect(lx-8,ly-24,lw+16,52,10);x.fill();
+    const lg=x.createLinearGradient(lx,0,lx+lw,0);for(let i=0;i<=16;i++)lg.addColorStop(i/16,hsCol(i,1));x.fillStyle=lg;x.beginPath();x.roundRect(lx,ly,lw,8,4);x.fill();
+    x.fillStyle='#e8f1f5';x.font='600 11px Archivo,sans-serif';x.textAlign='center';x.textBaseline='top';for(const f of[0,4,8,12,16])x.fillText(f+(f===16?'+ ft':''),lx+f/16*lw,ly+12);
+    x.textAlign='left';x.textBaseline='alphabetic';x.font='700 12px Archivo,sans-serif';x.fillText('Wave height · '+Math.round(dm.T)+' s from '+Math.round(dm.dir)+'° '+cmp(dm.dir),lx,ly-8);
+    // probe readout
+    if(st.probe){const q=st.probe;const hs=fieldAt(q.lon,q.lat,tr)||0;const [a,b2]=p(q.lon,q.lat);
+      x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(a,b2,6,0,7);x.stroke();
+      const bx=clamp(a+12,4,W-178),by=clamp(b2-80,4,H-96);x.fillStyle='rgba(7,13,18,.9)';x.beginPath();x.roundRect(bx,by,170,84,10);x.fill();
+      x.fillStyle=hsCol(hs*M2F,1);x.font='800 26px Archivo,sans-serif';x.fillText((hs*M2F).toFixed(1)+' ft',bx+12,by+32);
+      x.fillStyle='#cfe0e8';x.font='600 12px Archivo,sans-serif';x.fillText(`${Math.round(dm.T)} s · ${Math.round(dm.dir)}° ${cmp(dm.dir)} · ${hs.toFixed(1)} m`,bx+12,by+54);x.fillStyle='#8fa3ae';x.fillText(`${q.lat.toFixed(3)}°N ${Math.abs(q.lon).toFixed(3)}°W`,bx+12,by+72)}
+  }
   // breaks
-  for(const b of BREAKS){const mm=model(b),ft=mm.Hb*M2F;const [a,b2]=p(b.lon,b.lat);const sel=b.id===st.bid;
-    x.fillStyle=colH(ft);x.strokeStyle=css('--card');x.lineWidth=2;x.beginPath();x.arc(a,b2,sel?9:6.5,0,7);x.fill();x.stroke();
-    if(sel||(st.region==='all'?cav.s>110:cav.s>900)){x.fillStyle=css('--ink');x.font=(sel?'700 ':'500 ')+'12px Archivo,sans-serif';x.textAlign='right';x.textBaseline='middle';x.fillText(b.name.split(',')[0]+'  '+ft.toFixed(0)+' ft',a-12,b2)}}
+  for(const b of BREAKS){if(st.region==='sbv'&&b.reg!=='sbv')continue;const mm=model(b),ft=mm.Hb*M2F;const [a,b2]=p(b.lon,b.lat);if(a<-40||a>W+40||b2<-40||b2>H+40)continue;const sel=b.id===st.bid;
+    x.save();x.shadowColor=hsCol(ft,1);x.shadowBlur=sel?18:10;x.fillStyle=hsCol(ft,1);x.beginPath();x.arc(a,b2,sel?8:6,0,7);x.fill();x.restore();
+    x.strokeStyle='#fff';x.lineWidth=sel?2.5:1.5;x.beginPath();x.arc(a,b2,sel?8:6,0,7);x.stroke();
+    const showName=sel||(st.region==='all'?cav.s>260:cav.s>900);if(!sel&&st.region==='all'&&cav.s<140)continue;const lab=(ft<1?'<1':Math.round(ft))+' ft'+(showName?'  '+b.name.split(',')[0]:'');
+    x.font='700 12px Archivo,sans-serif';const tw=x.measureText(lab).width;const lx2=a+12,ly2=b2-11;
+    x.fillStyle=sel?'#fff':'rgba(7,13,18,.82)';x.beginPath();x.roundRect(lx2,ly2,tw+14,22,11);x.fill();x.fillStyle=sel?'#071018':'#e8f1f5';x.textAlign='left';x.textBaseline='middle';x.fillText(lab,lx2+7,ly2+11)}
   // zoom buttons hint
   x.fillStyle=css('--card');x.strokeStyle=css('--line');[['+',W-44,10],['−',W-44,54]].forEach(([s,a,b2])=>{x.beginPath();x.roundRect(a,b2,36,38,8);x.fill();x.stroke();x.fillStyle=css('--ink');x.font='700 20px Archivo,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s,a+18,b2+19);x.fillStyle=css('--card')});
   x.fillStyle=css('--ink');x.font='600 12px Archivo,sans-serif';x.textAlign='left';x.textBaseline='alphabetic';x.textAlign='right';x.fillText('Tap the water for height, period and direction',W-10,H-10);
@@ -809,7 +836,7 @@ function poolInit(){
 }
 function setCam(k){if(!P3)return;const f=P3.f,c=P3.cam,LX=f?f.LX:700;const bz=f?-f.xBreak:-150;
   const yp=f?f.yPeak:0,sd=f?f.side:1,sx=f?f.shoreAt:0;
-  if(k==='beach'){c.position.set(yp-sd*50,3*VEX,-sx+18);P3.tgt=[yp+sd*25,1,bz-60]}
+  if(k==='beach'){const cy=clamp(yp-sd*50,-(f?f.LY:900)/2+20,(f?f.LY:900)/2-20),b=BREAKS.find(q=>q.id===st.bid);let cx=Math.max(0,sx-10);const gnd=f?-(bedDepth(b,cx,cy,f.LY)+(f.tideOff||0)):0;c.position.set(cy,Math.max(3*VEX,gnd*VEX+4),-cx);P3.tgt=[yp+sd*25,1,bz-60]}
   else if(k==='lineup'){c.position.set(yp+sd*80,6,bz-45);P3.tgt=[yp,1.5,bz+5]}
   else{c.position.set(0,LX*0.95,-LX*0.15);P3.tgt=[0,0,-LX*0.45]}
   if(P3.ctl){P3.ctl.target.set(...P3.tgt);P3.ctl.update()}else c.lookAt(...P3.tgt)}
@@ -851,7 +878,7 @@ function poolBuild(){
       aA[id]=H/2;
       const zone=broken?Math.exp(-(((X-onset)/(22+H0*8))**2)):0;qA[id]=zone}}
   const jp=clamp(Math.round((yPeak/LY+0.5)*(PNY-1)),0,PNY-1);
-  P3.f={shoreAt:shoreA[jp],LX,LY,w,hA,phA,aA,qA,fA,kxA,kyA,xi:m.xi,xBreak,yPeak,side:b.dirn==='left'?-1:1,Hb:m.Hb};
+  P3.f={tideOff,shoreAt:shoreA[jp],LX,LY,w,hA,phA,aA,qA,fA,kxA,kyA,xi:m.xi,xBreak,yPeak,side:b.dirn==='left'?-1:1,Hb:m.Hb};
   // seafloor mesh
   const bp=P3.bg.attributes.position.array,bc=P3.bg.attributes.color.array;
   for(let j=0;j<PNY;j++)for(let i=0;i<PNX;i++){const id=j*PNX+i,X=Xof(i,LX),Y=(j/(PNY-1)-0.5)*LY,h=hA[id]-tideOff;
