@@ -72,3 +72,7 @@ Nearby spots share one offshore forecast point (75 points for 90 spots) to keep 
 - **Energy** (kW per metre of wave crest) is the power of the swell reaching the spot after island shadowing and refraction: ρg²H²T/64π for each swell, added together. In this model breaking height comes from the same energy flux, so energy feeds the score through the **Size & energy** bar rather than being counted twice. Labels: under 1 Low, 1–4 Moderate, 4–12 Strong, 12+ Very strong.
 - **Consistency** (0–100) is 60% the share of energy carried by the main swell (one swell is steady, several competing swells are jumbled) and 40% how organized that swell is (8 s → low, 14 s+ → high). It is its own factor in the score, and Epic needs it at 75 or above. With ECMWF WAM, which only gives total waves, consistency is estimated from the period alone and capped lower.
 - The panel also says whether energy is building, holding or dropping over the next 6 hours.
+
+## Tide in the forecast
+
+Each forecast day row shows a small tide curve (green band = the spot's best tide) with that day's high and low times and heights. The Tide chart shows the selected day and the next with high/low times, the best-tide band and night shading. Saved 3-hourly tide data is smoothed with a Catmull-Rom curve so high and low times land between the saved points. Heights are approximate, in feet above mean lower low water.

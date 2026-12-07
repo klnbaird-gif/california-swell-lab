@@ -66,6 +66,7 @@ select,.btn{font:600 15px Archivo,sans-serif;min-height:44px;border-radius:10px;
 .mdl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.mdl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}.mdl select{width:100%}
 .days{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-direction:column;gap:4px}
 .days li{display:grid;grid-template-columns:92px 64px 1fr;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:13px;cursor:pointer;border:1px solid transparent}
+.days li .td{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);line-height:1.35}.days li .td svg{flex:none}.days li .td b{color:var(--ink);font-weight:700}
 .days li.on{border-color:var(--ink)}.days li b{font-size:14px}.days li .p{padding:2px 8px;border-radius:999px;color:#071018;font-weight:800;text-align:center;font-size:12px}.days li .s{color:var(--mute)}.days li.nd{opacity:.55;cursor:default}
 .rl{display:inline-flex;gap:4px 10px;flex-wrap:wrap;align-items:center}.rl i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
@@ -76,7 +77,7 @@ select,.btn{font:600 15px Archivo,sans-serif;min-height:44px;border-radius:10px;
 .trains li{padding:6px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .trains li span:last-child{color:var(--mute)}
 #beach,#gmap,#gsv{height:250px}
-#prof{height:170px}#tide{height:110px}#rose{height:190px}
+#prof{height:170px}#tide{height:170px}#rose{height:190px}
 .note{font-size:13px;color:var(--mute)}
 .learn{display:none;grid-column:1/-1}.learn.on{display:block}
 .learnGrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -229,7 +230,8 @@ details.al.sev4,details.al.sev3{border-left-color:#ff3b3b}details.al.sev2{border
     <h3>Swells reaching the coast</h3>
     <ul class="trains" id="trains"></ul>
     <h3>Tide</h3>
-    <div class="fig" style="height:110px;background:var(--card)"><canvas id="tide"></canvas></div>
+    <div class="fig" style="height:170px;background:var(--card)"><canvas id="tide" aria-label="Tide for the selected day and the next, with high and low times. The green band is this spot's best tide."></canvas></div>
+    <p class="note">Green band: this spot's best tide. Shaded: night. Heights are in feet above mean lower low water (approximate).</p>
     <div class="grid2">
       <label class="sl">Time <span class="v" id="tHv"></span><input type="range" id="tH" min="0" max="47" step="1"></label>
       <label class="sl">Local wind <span class="v" id="wSv"></span><input type="range" id="wS" min="0" max="15" step="1"></label>
@@ -426,7 +428,9 @@ function fitTide(id){const a=FX.sea[id];const rows=[],y=[];a.forEach((v,i)=>{if(
   const n=9,A=Array.from({length:n},()=>new Array(n+1).fill(0));rows.forEach((r,k)=>{for(let i=0;i<n;i++){for(let j=0;j<n;j++)A[i][j]+=r[i]*r[j];A[i][n]+=r[i]*y[k]}});for(let i=0;i<n;i++)A[i][i]+=1e-3;
   for(let i=0;i<n;i++){let mx=i;for(let k=i+1;k<n;k++)if(Math.abs(A[k][i])>Math.abs(A[mx][i]))mx=k;[A[i],A[mx]]=[A[mx],A[i]];for(let k=0;k<n;k++){if(k===i)continue;const f=A[k][i]/A[i][i];for(let j=i;j<=n;j++)A[k][j]-=f*A[i][j]}}
   const c=A.map((r,i)=>r[n]/r[i]);return t=>{let v=c[0];TC.forEach((P,k)=>{v+=c[1+2*k]*Math.cos(2*Math.PI*t/P)+c[2+2*k]*Math.sin(2*Math.PI*t/P)});return v}}
-function fxSea(id,h){const v=fxGet(FX.sea[id],h);if(v!=null)return v/100;if(!FX.sea[id]||FX.sea[id].every(q=>q==null))return null;const f=tfit[id]||(tfit[id]=fitTide(id));return f(h+FX.off)}
+function fxSmooth(a,h){if(!a)return null;const x=(h+FX.off)/FX.dt,i=Math.floor(x),t=x-i,p1=a[i],p2=a[i+1];if(p1==null)return null;if(p2==null)return t<1e-6?p1:null;
+  const p0=a[i-1]??p1,p3=a[i+2]??p2;return 0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t)}
+function fxSea(id,h){const v=fxSmooth(FX.sea[id],h);if(v!=null)return v/100;if(!FX.sea[id]||FX.sea[id].every(q=>q==null))return null;const f=tfit[id]||(tfit[id]=fitTide(id));return f(h+FX.off)}
 function fxHours(){if(!fxLive())return 48;const a=FX.w[st.wm]?.[BREAKS[0].id]?.[0];return clamp(Math.floor(a?fxLen(a):48),24,16*24)}
 function dayName(d){if(d===0)return'Today';if(d===1)return'Tomorrow';const t=new Date();t.setDate(t.getDate()+d);return t.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
 function forecast(b){const now=new Date().getHours(),out=[],N=fxHours();
@@ -526,6 +530,10 @@ function computeTrains(){
 /* ---------- break model ---------- */
 const L0=T=>G*T*T/(2*Math.PI);
 const tideSim=h=>0.85+0.52*Math.cos(2*Math.PI*h/12.42-1.1)+0.32*Math.cos(2*Math.PI*h/23.93-0.5)+0.2*Math.cos(2*Math.PI*h/12-1.9);
+function tideExt(b,h0,h1){const out=[];let a=tideAt(b,h0-0.1),c=tideAt(b,h0);for(let h=h0;h<h1;h+=0.1){const n=tideAt(b,h+0.1);if(c>=a&&c>n)out.push({h,v:c,hi:1});else if(c<=a&&c<n)out.push({h,v:c,hi:0});a=c;c=n}return out}
+const fmtHM=h=>{const t=((h%24)+24)%24;let H=Math.floor(t),M=Math.round((t-H)*60);if(M===60){H=(H+1)%24;M=0}return(H%12||12)+':'+String(M).padStart(2,'0')+(H<12?' am':' pm')};
+function tideSpark(b,d){const W=110,H=26,lo=-0.5,hi=2.3,y=v=>H-2-(H-4)*(v-lo)/(hi-lo);let p='';for(let k=0;k<=48;k++){const v=tideAt(b,d*24+k/2);p+=(k?'L':'M')+(k*W/48).toFixed(1)+','+y(v).toFixed(1)}
+  const W2=b.win;return`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><rect x="0" y="${y(W2.td[1]).toFixed(1)}" width="${W}" height="${(y(W2.td[0])-y(W2.td[1])).toFixed(1)}" fill="rgba(60,207,145,.18)"/><path d="${p}" fill="none" stroke="#5b95ff" stroke-width="1.6"/></svg>`}
 function tideAt(b,h){if(fxLive()){const v=fxSea(b.id,h);if(v!=null)return v+0.85}return tideSim(h)}
 function trainsFor(b,h=st.tH){if(st.man)return[{H:st.mH,T:st.mT,dir:st.mD,src:'Your input'}];if(fxLive()){const t=fxWave(st.wm,b.id,h)||fxWave('ncep_gfswave016',b.id,h);if(t)return t}return st.trains}
 function windFor(b,h=st.tH){if(fxLive()){const w=fxWind(st.am,b.id,h);if(w)return w}return{s:st.wS,d:st.wD}}
@@ -837,13 +845,20 @@ function drawCmp(b){const c=$('mcmp');const [x,W,H]=fit(c);const days=16,L=34,R=
   $('cmpNote').innerHTML=WMOD.map(m=>`<span style="color:${MCOL[m.id]};font-weight:700">●</span> ${esc(m.n)}`).join(' &nbsp; ')+'<br>Biggest daytime surf each day at this spot, run through our breaking model. When the lines agree, the forecast is more certain.'}
 /* Tide */
 function drawTide(){
-  const c=$('tide');const [x,W,H]=fit(c);const b=BREAKS.find(q=>q.id===st.bid);
-  const d0=Math.floor(st.tH/24)*24;const vals=[];for(let h=0;h<48;h++)vals.push(tideAt(b,d0+h));const mn=-0.5,mx=2.3;
-  const sx=h=>8+(W-16)*h/47,sy=v=>8+(H-26)*(mx-v)/(mx-mn);
-  x.fillStyle='rgba(47,143,214,.18)';x.beginPath();x.moveTo(sx(0),H-18);vals.forEach((v,h)=>x.lineTo(sx(h),sy(v)));x.lineTo(sx(47),H-18);x.fill();
-  x.strokeStyle=css('--blue');x.lineWidth=2;x.beginPath();vals.forEach((v,h)=>h?x.lineTo(sx(h),sy(v)):x.moveTo(sx(h),sy(v)));x.stroke();
-  x.strokeStyle='#ff5b35';x.beginPath();x.moveTo(sx(st.tH-d0),4);x.lineTo(sx(st.tH-d0),H-18);x.stroke();
-  x.fillStyle=css('--mute');x.font='500 12px Archivo,sans-serif';x.textAlign='center';for(const h of[0,12,24,36]){x.fillText(h%24===0?dayName(d0/24+h/24).split(',')[0]:'noon',sx(h)+(h?0:24),H-4)}
+  const c=$('tide');const [x,W,H]=fit(c);x.clearRect(0,0,W,H);const b=BREAKS.find(q=>q.id===st.bid);
+  const d0=Math.floor(st.tH/24)*24,N=48;const mn=-0.5,mx=2.3,L=34,R=8,T=18,B=20;
+  const sx=h=>L+(W-L-R)*h/N,sy=v=>T+(H-T-B)*(mx-v)/(mx-mn);
+  for(const k of[0,1]){const [sr,ss]=daylight(b.lat,b.lon,d0/24+k);x.fillStyle='rgba(0,0,0,.16)';x.fillRect(sx(k*24),T,sx(sr)-sx(0),H-T-B);x.fillRect(sx(k*24+ss),T,sx(24)-sx(ss),H-T-B)}
+  const td=b.win.td;x.fillStyle='rgba(60,207,145,.16)';x.fillRect(L,sy(td[1]),W-L-R,sy(td[0])-sy(td[1]));
+  x.fillStyle=css('--mute');x.font='500 11px Archivo,sans-serif';x.textAlign='right';x.textBaseline='middle';x.strokeStyle=css('--line');x.lineWidth=1;
+  for(const ft of[0,3,6]){const v=ft/M2F;x.beginPath();x.moveTo(L,sy(v));x.lineTo(W-R,sy(v));x.stroke();x.fillText(ft+' ft',L-4,sy(v))}
+  x.fillStyle='rgba(47,143,214,.18)';x.beginPath();x.moveTo(sx(0),sy(mn));for(let k=0;k<=N*4;k++)x.lineTo(sx(k/4),sy(tideAt(b,d0+k/4)));x.lineTo(sx(N),sy(mn));x.fill();
+  x.strokeStyle=css('--blue');x.lineWidth=2;x.beginPath();for(let k=0;k<=N*4;k++){const X=sx(k/4),Y=sy(tideAt(b,d0+k/4));k?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();
+  x.font='600 11px Archivo,sans-serif';x.textAlign='center';
+  const used=[];for(const e of tideExt(b,d0,d0+N)){const X=sx(e.h-d0),Y=sy(e.v);x.fillStyle=css('--ink');x.beginPath();x.arc(X,Y,3,0,7);x.fill();const lab=fmtHM(e.h).replace(' ',''),w=x.measureText(lab).width,ly=e.hi?Y-4:Math.min(Y+4,H-B-12);
+    if(used.some(u=>Math.abs(u.x-X)<(u.w+w)/2+4&&u.hi===e.hi))continue;used.push({x:X,w,hi:e.hi});x.textBaseline=e.hi?'bottom':'top';x.fillText(lab,clamp(X,L+w/2,W-R-w/2),ly)}
+  x.strokeStyle='#ff5b35';x.lineWidth=2;x.beginPath();x.moveTo(sx(st.tH-d0),T);x.lineTo(sx(st.tH-d0),H-B);x.stroke();
+  x.fillStyle=css('--mute');x.font='500 12px Archivo,sans-serif';x.textAlign='center';x.textBaseline='alphabetic';for(const h of[0,12,24,36]){x.fillText(h%24===0?dayName(d0/24+h/24).split(',')[0]:'noon',sx(h)+(h?0:22),H-4)}
 }
 
 /* Learning cross-section */
@@ -896,7 +911,7 @@ function renderBreak(){
   const offd=(b.face+180)%360;
   $('wins').innerHTML=[['Swell from',`${cmp(W.sw[0])} to ${cmp(W.sw[1])} (${W.sw[0]}–${W.sw[1]}°)`],['Period',`${W.T} s or longer`],['Size',`${(b.ideal[0]*M2F).toFixed(0)}–${(b.ideal[1]*M2F).toFixed(0)} ft breaking`],['Wind',`Offshore from ${cmp(offd)} (${offd}°), or under 4 kt`],['Tide',`${(W.td[0]*M2F).toFixed(1)}–${(W.td[1]*M2F).toFixed(1)} ft`]].map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
   st.fc=forecast(b);const bt=bestTimes(b,st.fc),sd=Math.floor(st.tH/24);
-  $('best').innerHTML=bt.map(t=>t.none?`<li class="nd"><b>${dayName(t.day)}</b><span></span><span class="s">Beyond this model's range</span></li>`:`<li data-h="${t.a}" class="${t.day===sd?'on':''}"><b>${dayName(t.day)}</b><span class="p" style="background:${t.r.col}">${t.r.label}</span><span><b>${t.lo<1&&t.hi<1?'<1':Math.round(t.lo)+(Math.round(t.hi)>Math.round(t.lo)?'–'+Math.round(t.hi):'')} ft</b> <span class="s">${Math.round(t.m.P)} kW/m, best ${fmtH(t.a%24)}${t.z>t.a?'–'+fmtH((t.z+1)%24):''}, ${Math.round(t.m.w.s*1.94)} kt ${t.m.w.s<=2?'glassy':t.m.off>0.3?'offshore':t.m.off<-0.3?'onshore':'cross'}</span></span></li>`).join('')||'<li class="nd">No daylight hours left.</li>';
+  $('best').innerHTML=bt.map(t=>t.none?`<li class="nd"><b>${dayName(t.day)}</b><span></span><span class="s">Beyond this model's range</span></li>`:`<li data-h="${t.a}" class="${t.day===sd?'on':''}"><b>${dayName(t.day)}</b><span class="p" style="background:${t.r.col}">${t.r.label}</span><span><b>${t.lo<1&&t.hi<1?'<1':Math.round(t.lo)+(Math.round(t.hi)>Math.round(t.lo)?'–'+Math.round(t.hi):'')} ft</b> <span class="s">${Math.round(t.m.P)} kW/m, best ${fmtH(t.a%24)}${t.z>t.a?'–'+fmtH((t.z+1)%24):''}, ${Math.round(t.m.w.s*1.94)} kt ${t.m.w.s<=2?'glassy':t.m.off>0.3?'offshore':t.m.off<-0.3?'onshore':'cross'}</span></span><span class="td">${tideSpark(b,t.day)}<span>${tideExt(b,t.day*24,t.day*24+24).map(e=>`${e.hi?'High':'Low'} ${fmtHM(e.h)} <b>${(e.v*M2F).toFixed(1)}</b>`).join(' · ')} ft</span></span></li>`).join('')||'<li class="nd">No daylight hours left.</li>';
   const live=fxLive();$('mdlRow').hidden=!live;$('cmpBox').hidden=!live||st.man;
   const fb=live&&!fxWave(st.wm,b.id,st.tH),wfb=live&&fxWind(st.am,b.id,st.tH)?.fb;
   $('fxNote').innerHTML=live?`${FX.src==='snap'?'Saved forecast from '+new Date(FX.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})+'. ':''}Waves: ${esc(WMOD.find(q=>q.id===st.wm).n)}${fb?' (past its range here, so NOAA GFS Wave fills in)':''}. Wind: ${esc(AMOD.find(q=>q.id===st.am).n)}${wfb?' (past its range here, so NOAA GFS fills in)':''}. Tide: Météo-France, extended from fitted tide cycles past day 10. Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).`:'Simulated: today\'s swell and your wind setting held steady, so only the tide changes. Switch to Live (top right) for up to 16 days from real forecast models.';
