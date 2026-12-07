@@ -59,7 +59,9 @@ select,.btn{font:600 15px Archivo,sans-serif;min-height:44px;border-radius:10px;
 .rate{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 .rate .pill{padding:6px 16px;border-radius:999px;font-weight:800;font-size:18px;color:#071018}
 .rate .sc{font-size:14px;color:var(--mute)}
-.rate .fx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
+.rate .fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;width:100%}
+.rate .ec{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.rate .ec div{background:var(--bg);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.rate .ec small{color:var(--mute);font-size:12px}.rate .ec b{font-size:18px}.rate .ec span{font-size:12px;color:var(--mute)}
+#ecWhy{width:100%;margin:0}
 .rate .fx div{font-size:12px;color:var(--mute)}.rate .fx span{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:3px;overflow:hidden}.rate .fx span i{display:block;height:100%}
 .mdl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.mdl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}.mdl select{width:100%}
 .days{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-direction:column;gap:4px}
@@ -385,6 +387,8 @@ AREAB.sbv={s:33.78,n:34.62,w:-120.7,e:-118.85};AREAB.all={s:32.4,n:42.1,w:-125.2
 const gridK=()=>st.region==='sbv'?'sbv':'all';
 for(const b of BREAKS)b.win=WIN[b.id]||{sw:[(b.face+330)%360,(b.face+30)%360],T:12,td:[0.3,1.2]};
 const RATES=[{k:'Weak',c:'#8a99a3'},{k:'Poor',c:'#e2574c'},{k:'Fair',c:'#f0b429'},{k:'Good',c:'#3ccf91'},{k:'Epic',c:'#b07cff'}];
+const enLab=P=>P<1?'Low':P<4?'Moderate':P<12?'Strong':'Very strong';
+const coLab=c=>c<0.45?'Jumbled':c<0.7?'Mixed':'Clean and organized';
 function outside(v,a,b){v=(v+360)%360;const inA=a<=b?v>=a&&v<=b:v>=a||v<=b;if(inA)return 0;return Math.min(Math.abs(adiff(v,a)),Math.abs(adiff(v,b)))}
 function rate(b,m){const W=b.win,[lo,hi]=b.ideal,Hb=m.Hb,d=m.dom;
   const pk=lo+0.55*(hi-lo),size=Hb<0.25?0:Hb<lo?0.55*Math.pow((Hb-0.25)/Math.max(lo-0.25,0.1),0.8):Hb<pk?0.55+0.45*(Hb-lo)/(pk-lo):Hb<=hi?1:Math.max(0.35,1-(Hb-hi)/(hi*0.8));
@@ -392,10 +396,11 @@ function rate(b,m){const W=b.win,[lo,hi]=b.ideal,Hb=m.Hb,d=m.dom;
   const per=d?clamp(1-(W.T-d.T)/7,0.15,1):0;
   const ws=m.w.s,off=m.off;const wind=ws<=2?1:off>0.3?(ws<=7?1:Math.max(0.5,1-(ws-7)/8)):off<-0.3?Math.max(0.05,1-(ws-2)/6):Math.max(0.2,1-(ws-2.5)/7);
   const td=m.tide<W.td[0]?W.td[0]-m.tide:m.tide>W.td[1]?m.tide-W.td[1]:0,tide=0.35+0.65*Math.exp(-Math.pow(td/0.35,2));
-  const q=Math.pow(dir,0.25)*Math.pow(per,0.2)*Math.pow(wind,0.35)*Math.pow(tide,0.2);
+  const con=0.45+0.55*(m.cons||0);
+  const q=Math.pow(dir,0.25)*Math.pow(per,0.2)*Math.pow(wind,0.35)*Math.pow(tide,0.2)*Math.pow(con,0.3);
   const score=Math.round(100*Math.pow(size,0.9)*q);
-  let i=Hb<Math.max(0.3,lo*0.5)?0:score<30?1:score<50?2:score<72?3:4;if(i===4&&(size<0.9||dir<0.8||per<0.8||wind<0.8||tide<0.8))i=3;
-  return{score,i,label:RATES[i].k,col:RATES[i].c,f:{size,dir,per,wind,tide}}}
+  let i=Hb<Math.max(0.3,lo*0.5)?0:score<30?1:score<50?2:score<72?3:4;if(i===4&&(size<0.9||dir<0.8||per<0.8||wind<0.8||tide<0.8||con<0.75))i=3;
+  return{score,i,label:RATES[i].k,col:RATES[i].c,f:{size,dir,per,con,wind,tide}}}
 /* daylight (approximate sunrise/sunset, local clock hours) */
 function daylight(lat,lon,dayOff){const n=new Date();n.setDate(n.getDate()+dayOff);const doy=Math.floor((n-new Date(n.getFullYear(),0,0))/864e5);
   const dec=-23.44*Math.cos(2*Math.PI*(doy+10)/365)*D2R,ha=Math.acos(clamp(-Math.tan(lat*D2R)*Math.tan(dec),-1,1))/D2R/15;
@@ -528,8 +533,13 @@ function model(b,o={}){
   const h=o.h??st.tH,tr=o.tr||trainsFor(b,h),tide=tideAt(b,h),w=o.w||windFor(b,h);let e2=0,dom=null;
   const parts=tr.map(t=>{const d=adiff(t.dir,b.face),E=exposure(b,t.dir,t.T),Kr=Math.abs(d)<(b.prof==='point'?115:95)?Math.max(b.prof==='point'?0.55:0,Math.sqrt(Math.max(Math.cos(d*D2R),0.12))):0;
     const H0=t.H*Math.sqrt(E)*Kr*b.focus;const Hb=H0>0.02?0.39*Math.pow(G,0.2)*Math.pow(t.T*H0*H0,0.4):0;e2+=Hb*Hb;
-    const r={...t,E,H0,Hb};if(!dom||Hb>dom.Hb)dom=r;return r});
+    const P=1025*G*G*H0*H0*t.T/(64*Math.PI)/1000;const r={...t,E,H0,Hb,P};if(!dom||Hb>dom.Hb)dom=r;return r});
   const Hb=Math.sqrt(e2);const T=dom?.T||10;
+  /* energy: wave power reaching the spot (kW per metre of crest), conserved as it shoals; it is what sets breaking height */
+  const P=parts.reduce((a,q)=>a+q.P,0),share=dom&&P>0?dom.P/P:0,org=dom?clamp((dom.T-8)/6,0,1)*0.7+0.3:0;
+  /* consistency: one organized swell (high share, longer period) = steady sets; several competing swells = jumbled */
+  const tot=parts.length===1&&/total waves/.test(parts[0].src||'');
+  const cons=P>0.05?(tot?0.25+0.5*org:clamp(0.6*share+0.4*org,0,1)):0;
   const slope=b.slope*clamp(1+b.ts*(b.tm-tide),0.4,2.2);
   let xi=Hb>0.05?slope/Math.sqrt(Hb/L0(T)):0;
   const off=Math.cos(adiff(w.d,(b.face+180)%360)*D2R);
@@ -541,7 +551,7 @@ function model(b,o={}){
   else if(xi<2){shape='Hollow, barreling';why='A steep bottom and long-period swell make the lip throw out, leaving a tube.'}
   else{shape='Surging shorebreak';why='The bottom is so steep the wave surges up without fully breaking, then dumps on the sand.'}
   if(w.s>=6&&off<-0.3){shape+=', blown out';why+=' Onshore wind is crumbling the faces.'}else if(w.s>=3&&off>0.5)why+=' Offshore wind is holding the faces up and making them cleaner.';
-  return{parts,Hb,T,dom,xi,shape,why,tide,slope,w,off}}
+  return{parts,Hb,T,dom,xi,shape,why,tide,slope,w,off,P,share,cons,tot}}
 
 /* ---------- canvases ---------- */
 function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;const W=Math.max(1,Math.round(r.width)),H=Math.max(1,Math.round(r.height));if(c.width!==W*d||c.height!==H*d){c.width=W*d;c.height=H*d}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return[x,W,H]}
@@ -876,13 +886,17 @@ function renderBreak(){
   setP('brkType',PROFN[b.prof]+' · faces '+cmp(b.face));
   const ft=m.Hb*M2F;setP('hb',m.Hb<0.1?'Flat':(ft<3?ft.toFixed(1):Math.round(ft))+' ft');setP('hbm',m.Hb>=0.1?'breaking height, '+m.Hb.toFixed(1)+' m':'');
   setP('shape',m.shape);setP('shapeWhy',m.why);
-  const rr=rate(b,m),W=b.win,fx=[['Size',rr.f.size],['Swell angle',rr.f.dir],['Period',rr.f.per],['Wind',rr.f.wind],['Tide',rr.f.tide]];
-  $('rate').innerHTML=`<span class="pill" style="background:${rr.col}">${rr.label}</span><span class="sc">${rr.score} / 100 at ${dayName(Math.floor(st.tH/24)).toLowerCase()} ${fmtH(st.tH%24)}</span><div class="fx">${fx.map(([k,v])=>`<div>${k}<span><i style="width:${Math.round(v*100)}%;background:${v>0.75?'#3ccf91':v>0.45?'#f0b429':'#e2574c'}"></i></span></div>`).join('')}</div>`;
+  const rr=rate(b,m),W=b.win,fx=[['Size & energy',rr.f.size],['Swell angle',rr.f.dir],['Period',rr.f.per],['Consistency',rr.f.con],['Wind',rr.f.wind],['Tide',rr.f.tide]];
+  $('rate').innerHTML=`<span class="pill" style="background:${rr.col}">${rr.label}</span><span class="sc">${rr.score} / 100 at ${dayName(Math.floor(st.tH/24)).toLowerCase()} ${fmtH(st.tH%24)}</span><div class="fx">${fx.map(([k,v])=>`<div>${k}<span><i style="width:${Math.round(v*100)}%;background:${v>0.75?'#3ccf91':v>0.45?'#f0b429':'#e2574c'}"></i></span></div>`).join('')}</div>
+    <div class="ec"><div><small>Energy</small><b>${m.P<1?m.P.toFixed(1):Math.round(m.P)} kW/m</b><span>${enLab(m.P)}</span></div><div><small>Consistency</small><b>${Math.round(m.cons*100)} / 100</b><span>${coLab(m.cons)}</span></div></div>
+    <p class="note" id="ecWhy"></p>`;
+  {const n=m.parts.filter(q=>q.P>0.05*m.P).length;
+   setTimeout(()=>{const fc0=st.fc||[],at=k=>fc0.find(f=>f.h===k&&!f.none),a=at(st.tH),z=at(st.tH+6);const tr=a&&z?(z.m.P>a.m.P*1.25?'building':z.m.P<a.m.P*0.8?'dropping':'holding steady'):null;const el=$('ecWhy');if(el)el.textContent=m.P<0.05?'Almost no swell energy is reaching this spot.':m.tot?`ECMWF only gives total waves, not separate swells, so consistency here is estimated from the ${Math.round(m.dom.T)} s period alone. Switch the wave model to NOAA GFS Wave or Météo-France to see the swell mix.${tr?' Energy is '+tr+' over the next 6 hours.':''}`:`${m.dom?Math.round(m.share*100)+'% of the energy comes from the '+Math.round(m.dom.T)+' s '+cmp(m.dom.dir)+' swell':''}${n>1?', with '+(n-1)+' other swell'+(n>2?'s':'')+' mixed in':' alone'}. ${m.dom&&m.dom.T>=13?'Long-period swell arrives in organized sets.':m.dom&&m.dom.T<10?'Short-period swell makes closer, less organized waves.':''}${tr?' Energy is '+tr+' over the next 6 hours.':''}`},0)}
   const ti=m.tide*M2F;const tfit=m.tide<W.td[0]?'low for this spot':m.tide>W.td[1]?'high for this spot':'good for this spot';
   const offd=(b.face+180)%360;
   $('wins').innerHTML=[['Swell from',`${cmp(W.sw[0])} to ${cmp(W.sw[1])} (${W.sw[0]}–${W.sw[1]}°)`],['Period',`${W.T} s or longer`],['Size',`${(b.ideal[0]*M2F).toFixed(0)}–${(b.ideal[1]*M2F).toFixed(0)} ft breaking`],['Wind',`Offshore from ${cmp(offd)} (${offd}°), or under 4 kt`],['Tide',`${(W.td[0]*M2F).toFixed(1)}–${(W.td[1]*M2F).toFixed(1)} ft`]].map(([k,v])=>`<div>${k}<b>${esc(v)}</b></div>`).join('');
   st.fc=forecast(b);const bt=bestTimes(b,st.fc),sd=Math.floor(st.tH/24);
-  $('best').innerHTML=bt.map(t=>t.none?`<li class="nd"><b>${dayName(t.day)}</b><span></span><span class="s">Beyond this model's range</span></li>`:`<li data-h="${t.a}" class="${t.day===sd?'on':''}"><b>${dayName(t.day)}</b><span class="p" style="background:${t.r.col}">${t.r.label}</span><span><b>${t.lo<1&&t.hi<1?'<1':Math.round(t.lo)+(Math.round(t.hi)>Math.round(t.lo)?'–'+Math.round(t.hi):'')} ft</b> <span class="s">best ${fmtH(t.a%24)}${t.z>t.a?'–'+fmtH((t.z+1)%24):''}, ${Math.round(t.m.w.s*1.94)} kt ${t.m.w.s<=2?'glassy':t.m.off>0.3?'offshore':t.m.off<-0.3?'onshore':'cross'}</span></span></li>`).join('')||'<li class="nd">No daylight hours left.</li>';
+  $('best').innerHTML=bt.map(t=>t.none?`<li class="nd"><b>${dayName(t.day)}</b><span></span><span class="s">Beyond this model's range</span></li>`:`<li data-h="${t.a}" class="${t.day===sd?'on':''}"><b>${dayName(t.day)}</b><span class="p" style="background:${t.r.col}">${t.r.label}</span><span><b>${t.lo<1&&t.hi<1?'<1':Math.round(t.lo)+(Math.round(t.hi)>Math.round(t.lo)?'–'+Math.round(t.hi):'')} ft</b> <span class="s">${Math.round(t.m.P)} kW/m, best ${fmtH(t.a%24)}${t.z>t.a?'–'+fmtH((t.z+1)%24):''}, ${Math.round(t.m.w.s*1.94)} kt ${t.m.w.s<=2?'glassy':t.m.off>0.3?'offshore':t.m.off<-0.3?'onshore':'cross'}</span></span></li>`).join('')||'<li class="nd">No daylight hours left.</li>';
   const live=fxLive();$('mdlRow').hidden=!live;$('cmpBox').hidden=!live||st.man;
   const fb=live&&!fxWave(st.wm,b.id,st.tH),wfb=live&&fxWind(st.am,b.id,st.tH)?.fb;
   $('fxNote').innerHTML=live?`${FX.src==='snap'?'Saved forecast from '+new Date(FX.at).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'})+'. ':''}Waves: ${esc(WMOD.find(q=>q.id===st.wm).n)}${fb?' (past its range here, so NOAA GFS Wave fills in)':''}. Wind: ${esc(AMOD.find(q=>q.id===st.am).n)}${wfb?' (past its range here, so NOAA GFS fills in)':''}. Tide: Météo-France, extended from fitted tide cycles past day 10. Data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0).`:'Simulated: today\'s swell and your wind setting held steady, so only the tide changes. Switch to Live (top right) for up to 16 days from real forecast models.';

@@ -66,3 +66,9 @@ The GitHub site loads all of this fresh in the browser. Pages inside Claude can'
 Only Santa Barbara and Ventura has the detailed swell grid and seafloor survey data. Other regions use the 0.1° statewide grid and typical seafloor profiles.
 Nearby spots share one offshore forecast point (75 points for 90 spots) to keep requests within Open-Meteo's free limits. If you add spots, regenerate `tools/forecast_points.json` from the page (`window.__swl.fxPts()` in the browser console) before running `tools/fetch_forecast.py`.
 `tools/fetch_forecast.py` saves each finished request in `tools/.cache`, so if Open-Meteo's daily limit stops it, run it again later and it picks up where it left off.
+
+## Energy and consistency
+
+- **Energy** (kW per metre of wave crest) is the power of the swell reaching the spot after island shadowing and refraction: ρg²H²T/64π for each swell, added together. In this model breaking height comes from the same energy flux, so energy feeds the score through the **Size & energy** bar rather than being counted twice. Labels: under 1 Low, 1–4 Moderate, 4–12 Strong, 12+ Very strong.
+- **Consistency** (0–100) is 60% the share of energy carried by the main swell (one swell is steady, several competing swells are jumbled) and 40% how organized that swell is (8 s → low, 14 s+ → high). It is its own factor in the score, and Epic needs it at 75 or above. With ECMWF WAM, which only gives total waves, consistency is estimated from the period alone and capped lower.
+- The panel also says whether energy is building, holding or dropping over the next 6 hours.
